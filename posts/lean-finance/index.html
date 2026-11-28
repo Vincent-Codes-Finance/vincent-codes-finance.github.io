@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Vincent Grégoire, PhD, CFA">
+<meta name="dcterms.date" content="2026-11-28">
+<meta name="description" content="What Lean and formal verification are, why mathematicians and AI labs are suddenly excited about them, how they could help finance research, and a worked example: a machine-checked proof of the Kyle (1985) equilibrium.">
+
+<title>Can a Computer Check Your Proof? Lean for Financial Economists – Vincent Codes Finance</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-2579492e3688c20661464f954062e59e.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-a326b867f0e411e2f303e9152d36890b.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-2579492e3688c20661464f954062e59e.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-10f0a3c19c85d0250492bfdeef916360.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-5fc338203a6bce557f004dbab185d796.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-10f0a3c19c85d0250492bfdeef916360.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,500&amp;family=Saira:ital,wght@0,400;0,500;0,600;1,400&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script defer="" src="https://umami.vincentgregoire.com/script.js" data-website-id="3fcf770b-4532-49f4-b9c6-05a49573a2f5"></script>
+<script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9733047442411628" crossorigin="anonymous"></script>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+<meta property="og:title" content="Can a Computer Check Your Proof? Lean for Financial Economists – Vincent Codes Finance">
+<meta property="og:description" content="A blog about coding (mostly) in Python for empirical research in finance">
+<meta property="og:image" content="https://vincent.codes.finance/posts/lean-finance/lean-finance-card.png">
+<meta property="og:site_name" content="Vincent Codes Finance">
+<meta property="og:locale" content="en_US">
+<meta property="og:image:height" content="945">
+<meta property="og:image:width" content="1800">
+<meta property="og:image:alt" content="Lean for Financial Economists. Can a Computer Check Your Proof? The Lean logo next to the statement of the Kyle theorem and a successful build.">
+<meta name="twitter:title" content="Can a Computer Check Your Proof? Lean for Financial Economists – Vincent Codes Finance">
+<meta name="twitter:description" content="A blog about coding (mostly) in Python for empirical research in finance">
+<meta name="twitter:image" content="https://vincent.codes.finance/posts/lean-finance/lean-finance-card.png">
+<meta name="twitter:image:alt" content="Lean for Financial Economists. Can a Computer Check Your Proof? The Lean logo next to the statement of the Kyle theorem and a successful build.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vincent.codes.finance/posts/lean-finance/" />
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../vcf-logo-small.webp" alt="Vincent Codes Finance logo" class="navbar-logo light-content">
+    <img src="../../vcf-logo-small.webp" alt="Vincent Codes Finance logo" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Vincent Codes Finance</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/Vincent-Codes-Finance"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.youtube.com/@VincentCodesFinance"> <i class="bi bi-youtube" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.youtube.com/@vcf-paperx"> <i class="bi bi-file-earmark-play" role="img" aria-label="PaperX on YouTube">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://twitter.com/CodesFinance"> <i class="bi bi-twitter-x" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/company/vincent-codes-finance/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Can a Computer Check Your Proof? Lean for Financial Economists</h1>
+                                <div class="quarto-categories">
+                <div class="quarto-category">AI</div>
+                <div class="quarto-category">LLM</div>
+                <div class="quarto-category">Lean</div>
+                <div class="quarto-category">Research</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Vincent Grégoire, PhD, CFA </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">November 28, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#companion-video" id="toc-companion-video" class="nav-link active" data-scroll-target="#companion-video">Companion video</a></li>
+  <li><a href="#ai-math-and-the-race-to-prove-things" id="toc-ai-math-and-the-race-to-prove-things" class="nav-link" data-scroll-target="#ai-math-and-the-race-to-prove-things">AI, math, and the race to prove things</a></li>
+  <li><a href="#what-is-lean" id="toc-what-is-lean" class="nav-link" data-scroll-target="#what-is-lean">What is Lean?</a></li>
+  <li><a href="#what-is-formal-verification" id="toc-what-is-formal-verification" class="nav-link" data-scroll-target="#what-is-formal-verification">What is formal verification?</a></li>
+  <li><a href="#why-should-financial-economists-care" id="toc-why-should-financial-economists-care" class="nav-link" data-scroll-target="#why-should-financial-economists-care">Why should financial economists care?</a></li>
+  <li><a href="#example-proving-kyle-1985-in-lean" id="toc-example-proving-kyle-1985-in-lean" class="nav-link" data-scroll-target="#example-proving-kyle-1985-in-lean">Example: proving Kyle (1985) in Lean</a>
+  <ul class="collapse">
+  <li><a href="#the-model" id="toc-the-model" class="nav-link" data-scroll-target="#the-model">The model</a></li>
+  <li><a href="#the-lean-proof" id="toc-the-lean-proof" class="nav-link" data-scroll-target="#the-lean-proof">The Lean proof</a></li>
+  <li><a href="#did-it-work" id="toc-did-it-work" class="nav-link" data-scroll-target="#did-it-work">Did it work?</a></li>
+  </ul></li>
+  <li><a href="#the-limits-what-mathlib-does-not-yet-know" id="toc-the-limits-what-mathlib-does-not-yet-know" class="nav-link" data-scroll-target="#the-limits-what-mathlib-does-not-yet-know">The limits: what Mathlib does not (yet) know</a></li>
+  <li><a href="#closing-thoughts" id="toc-closing-thoughts" class="nav-link" data-scroll-target="#closing-thoughts">Closing thoughts</a></li>
+  <li><a href="#resources" id="toc-resources" class="nav-link" data-scroll-target="#resources">Resources</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<p>If you follow mathematicians online, you have probably noticed that the past two years have been strange ones. AI models went from failing at high-school olympiad problems to reaching gold-medal scores, solving open problems that had been sitting on lists for decades, and producing proofs so long that no human could reasonably check them. Running through almost every one of these stories is a programming language and theorem prover most finance researchers have never heard of: <a href="https://lean-lang.org">Lean</a>.</p>
+<p>I have been playing with Lean for a few months now, mostly to check the derivations in my own theory work. In this post, I want to explain what the fuss is about, what Lean and formal verification actually are, and how they could be useful for finance research. I then walk through a concrete example, a machine-checked proof of the classic <span class="citation" data-cites="kyle1985continuous">Kyle (<a href="#ref-kyle1985continuous" role="doc-biblioref">1985</a>)</span> equilibrium, before discussing what is (still) missing for this to become a standard tool in our field.</p>
+<section id="companion-video" class="level2">
+<h2 class="anchored" data-anchor-id="companion-video">Companion video</h2>
+<p>This post has a companion video on YouTube.</p>
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/1S13Tce0Wfo" title="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</section>
+<section id="ai-math-and-the-race-to-prove-things" class="level2">
+<h2 class="anchored" data-anchor-id="ai-math-and-the-race-to-prove-things">AI, math, and the race to prove things</h2>
+<p>Here is a quick (and very incomplete) tour of what happened.</p>
+<p>The first big moment came in July 2024, when Google DeepMind’s <a href="https://deepmind.google/discover/blog/ai-solves-imo-problems-at-silver-medal-level/">AlphaProof and AlphaGeometry 2</a> reached silver-medal level at the International Mathematical Olympiad (IMO), with AlphaProof working entirely in Lean on problems translated by hand. At IMO 2025, an experimental OpenAI model and <a href="https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/">Gemini Deep Think</a> both reached gold-medal level with proofs in plain English graded by humans, and Harmonic’s <a href="https://harmonic.fun/news/imo-ios">Aristotle</a> matched them with proofs verified in Lean.</p>
+<p>Olympiad problems are hard, but they are not research, and the move to research mathematics was messier. In October 2025, an OpenAI executive claimed that GPT-5 had solved 10 open Erdős problems, and Thomas Bloom, who maintains the Erdős problems database, <a href="https://techcrunch.com/2025/10/19/openais-embarrassing-math/">called it a dramatic misrepresentation</a>: the model had found existing solutions in the literature that the database had missed. Within a few months, however, AI systems did produce genuine solutions to some Erdős problems, several of them checked in Lean.</p>
+<p>Then things accelerated. In early 2026, Donald Knuth published <a href="https://cs.stanford.edu/~knuth/papers/claude-cycles.pdf"><em>Claude’s Cycles</em></a>, a note on an open graph decomposition problem that Claude Opus 4.6 solved for odd sizes (Kim Morrison then formalized the proof in Lean). Math Inc’s Gauss agent, after formalizing the <a href="https://math-inc.github.io/strongpnt">strong Prime Number Theorem</a> in <a href="https://www.math.inc/gauss">about three weeks</a>, completed the formalization of <a href="https://leanprover-community.github.io/blog/posts/SpherePacking-1">sphere packing in dimensions 8 and 24</a>. In July, Levent Alpöge announced a <a href="https://isa-afp.org/entries/Jacobian_Counterexample.html">counterexample to the Jacobian conjecture</a> in dimension 3, found with help from Claude Fable and checked in Lean and Isabelle (another theorem prover) the same day. In August, OpenAI released <a href="https://github.com/openai/ten-proofs">ten new results</a>, each with a Lean certificate, and in September, Anthropic announced that Claude had <a href="https://www.anthropic.com/research/formalizing-fermats-last-theorem">formalized Fermat’s Last Theorem</a> in Lean in 11 days, a goal toward which Kevin Buzzard had started a <a href="https://leanprover-community.github.io/blog/posts/FLT-announcement">project</a> in 2024, with five years of funding just to reduce the theorem to results known in the 1980s. His <a href="https://xenaproject.wordpress.com/2026/09/04/flt-anthropic-has-beaten-me-to-it/">reaction</a> is worth reading in full.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>The biggest news came in November. On November 20, Alpöge released a proof of the Riemann hypothesis, developed with an unreleased Claude model as a Lean library of about 17 million lines, which the Lean FRO and the Mathlib Initiative <a href="https://leanprover-community.github.io/blog/posts/riemann-hypothesis/">certified</a> the next day. On November 20 as well, Alpöge and Tristan Buckmaster <a href="https://github.com/tristanbuckmaster/navier-stokes">claimed</a> that the Navier–Stokes equations can blow up in finite time without any external force. If you heard that OpenAI “solved” Navier–Stokes in September, this is a different and stronger claim. The Clay Millennium Prize problem can be settled in the negative by a solution that blows up under a smooth external force, and that is what <a href="https://en.wikipedia.org/wiki/Navier%E2%80%93Stokes_existence_and_smoothness">OpenAI announced</a> in September (it said it would not claim the prize). Many experts, however, <a href="https://www.scientificamerican.com/article/ai-just-solved-the-real-navier-stokes-problem/">saw that force as a loophole</a>: it is finely tuned to stir the fluid in just the right way, and nothing like it acts on a real fluid. The unforced case, the one mathematicians actually care about, remained open, and that is the case Alpöge and Buckmaster claim to have closed. Both claims come with Lean formalizations, but as of this writing neither has been independently verified, and the numerical certificate that the Alpöge–Buckmaster proof relies on has not been released yet. The Riemann hypothesis proof shows what Lean does and does not give you: the community confirmed within a day that the proof is correct, but no complete human-readable account of it has been published, and mathematicians do not yet understand why it works.</p>
+<p>Notice the pattern. When an AI writes a proof in English, someone has to read it: when prominent mathematicians set up the <a href="https://arxiv.org/abs/2602.05192">First Proof</a> challenge in early 2026 to test AI on unpublished research-level lemmas, the answers had to be graded by human experts, and that reading is now the bottleneck. When an AI writes a proof in Lean, whether it is correct is answered by a program. That is why Lean keeps showing up in these stories. As AI makes proofs cheap to produce, <em>verifying</em> them becomes the scarce resource, and Lean makes verifying (almost) free.</p>
+</section>
+<section id="what-is-lean" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-lean">What is Lean?</h2>
+<p><a href="https://lean-lang.org">Lean</a> is two things at once: a functional programming language and a <em>proof assistant</em>. It was started by Leonardo de Moura at Microsoft Research in 2013 and is now developed by the <a href="https://lean-lang.org/fro/">Lean Focused Research Organization</a>, a non-profit. The current version is Lean 4.</p>
+<p>The proof assistant part is what matters here. In Lean, you write a mathematical statement as a precise, typed expression, and then you write a proof of that statement, step by step, using commands called <em>tactics</em> (<code>ring</code> to close an algebraic identity, <code>linarith</code> to combine linear inequalities, <code>field_simp</code> to clear denominators, and so on). Lean checks every step. If the proof is complete and correct, the file compiles. If there is a gap or an unjustified step, Lean tells you.</p>
+<p>If you are an empirical researcher, the closest analogy I can give you is unit tests. A unit test checks that your code returns the right answer for a few inputs you chose. A Lean proof checks that a statement holds <em>for every possible input</em>, with no exceptions. It is a unit test that covers the entire input space.</p>
+<p>The other key ingredient is <a href="https://github.com/leanprover-community/mathlib4">Mathlib</a>, a community-built library of formalized mathematics. It contains close to 300,000 theorems (it passed two million lines of code in late 2025), covering most of undergraduate mathematics and large parts of graduate algebra, analysis, topology, measure theory, and probability. When you prove something in Lean, you are not starting from the axioms: you are building on Mathlib, the same way a Python data pipeline builds on pandas.</p>
+</section>
+<section id="what-is-formal-verification" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-formal-verification">What is formal verification?</h2>
+<p><em>Formal verification</em> is the general idea of proving, with a computer, that something (a theorem, a program, a chip design) satisfies a precise specification. It has a long history in computer science, where it is used to verify compilers, operating system kernels, and cryptographic code. Lean is one tool for it; others include <a href="https://rocq-prover.org">Coq/Rocq</a> and <a href="https://isabelle.in.tum.de">Isabelle</a>.</p>
+<p>The important thing to understand is what a formal proof does and does not guarantee. Lean’s guarantees rest on a small <em>kernel</em>, a few thousand lines of code that check every proof against a handful of logical axioms. You do not have to trust the tactics, the AI that wrote the proof, or the person who submitted it. You only have to trust the kernel (which is small and heavily scrutinized) and, crucially, <strong>the statement of the theorem</strong>.</p>
+<p>That last part is the catch. Lean will tell you, with near certainty, that your proof proves your statement. It will not tell you whether your statement is the one you meant. If you formalize the wrong model, or add a hypothesis that quietly assumes away the hard part, Lean will happily certify a correct proof of something useless. This is not a hypothetical concern: in the <a href="https://leanprover-community.github.io/archive/stream/219941-Machine-Learning-for-Theorem-Proving/topic/Math.2C.20Inc.2C.20and.20Gauss.20discussion.html">community discussion</a> around the AI-generated Prime Number Theorem formalization, the team behind it explained that some intermediate statements were formalized incorrectly along the way, and that human supervision was needed to catch them. So formal verification does not remove the need to read. It <em>moves</em> the reading from hundreds of lines of proof to a few lines of statement.</p>
+</section>
+<section id="why-should-financial-economists-care" class="level2">
+<h2 class="anchored" data-anchor-id="why-should-financial-economists-care">Why should financial economists care?</h2>
+<p>Most of finance theory is not deep mathematics by the standards of number theorists. It is, however, full of derivations: first-order conditions, fixed points, comparative statics, closed-form solutions that run over several pages of an appendix. Authors, co-authors, and referees do check them, but checking a full derivation line by line is tedious, time-consuming, and hard to do well. Papers often skip steps, so verifying a result can mean redoing much of the algebra yourself, and not every referee has the time to do that for every proposition. Some mistakes are also hard to spot even for a careful reader: a sign that flips halfway through, a second-order condition that only holds for some parameter values, a division by something that could be zero. They are harder still for the author, who already knows what the answer is supposed to be.</p>
+<p>AI makes this problem worse and better at the same time. Worse, because as I described in my <a href="../../posts/vibe-research-paper/index.html">Vibe Research</a> <a href="../../posts/vibe-research-fable/index.html">posts</a>, models are now very good at producing derivations, and they produce them faster than I can read them. When Fable found closed-form solutions to propositions in one of my papers that I had only solved numerically, it was exciting, but it also left me with several pages of new derivations to check. Better, because the same models are now good enough at Lean to write the formal proof for you. The workflow becomes: the AI writes the derivation, the AI writes the Lean proof, Lean checks it, and you read the statements.</p>
+<p>This is what I did for my <a href="https://github.com/fintech-research/ai-lab-investment">AGI investment paper</a>: it now has a <a href="https://github.com/fintech-research/ai-lab-investment/tree/main/lean">Lean package</a> that machine-checks the closed forms, first-order conditions, and comparative statics in the paper. I now do the same for new derivations in my other projects.</p>
+<p>I wouldn’t be surprised if publishing a Lean package with a paper becomes the norm (or a journal requirement), just like sharing code is.</p>
+</section>
+<section id="example-proving-kyle-1985-in-lean" class="level2">
+<h2 class="anchored" data-anchor-id="example-proving-kyle-1985-in-lean">Example: proving Kyle (1985) in Lean</h2>
+<p>To make this concrete, let’s prove the main result of <span class="citation" data-cites="kyle1985continuous">Kyle (<a href="#ref-kyle1985continuous" role="doc-biblioref">1985</a>)</span>, one of the most famous models in market microstructure. I use the one-period version.</p>
+<section id="the-model" class="level3">
+<h3 class="anchored" data-anchor-id="the-model">The model</h3>
+<p>A risky asset has value <span class="math inline">v \sim N(p_0, \Sigma_0)</span>. An insider observes <span class="math inline">v</span> and submits a market order <span class="math inline">x</span>. Noise traders submit an order <span class="math inline">u \sim N(0, \sigma_u^2)</span>, independent of <span class="math inline">v</span>. A competitive market maker observes only the total order flow <span class="math inline">y = x + u</span> and sets the price equal to the conditional expectation of the value, <span class="math inline">p = E[v \mid y]</span>.</p>
+<p>Kyle looks for a <em>linear</em> equilibrium, in which the insider trades <span class="math inline">x = \beta (v - p_0)</span> and the market maker sets <span class="math inline">p = p_0 + \lambda y</span>. The equilibrium is:</p>
+<p><span class="math display">
+\beta = \sqrt{\frac{\sigma_u^2}{\Sigma_0}}, \qquad \lambda = \frac{1}{2}\sqrt{\frac{\Sigma_0}{\sigma_u^2}}.
+</span></p>
+<p>The proof has three steps:</p>
+<ol type="1">
+<li><strong>Insider.</strong> Given <span class="math inline">\lambda &gt; 0</span>, the insider maximizes expected profit <span class="math inline">E[(v - p)x \mid v] = (v - p_0 - \lambda x)x</span> (noise trading has mean zero), so <span class="math inline">x = (v - p_0)/(2\lambda)</span>, i.e., <span class="math inline">\beta = 1/(2\lambda)</span>.</li>
+<li><strong>Market maker.</strong> Given <span class="math inline">\beta</span>, <span class="math inline">v</span> and <span class="math inline">y</span> are jointly normal, so <span class="math inline">E[v \mid y]</span> is linear in <span class="math inline">y</span> with slope <span class="math inline">\lambda = \text{Cov}(v, y)/\text{Var}(y) = \beta\Sigma_0/(\beta^2\Sigma_0 + \sigma_u^2)</span>.</li>
+<li><strong>Fixed point.</strong> Solve the two equations together.</li>
+</ol>
+<p>As corollaries, half of the insider’s private information is incorporated into the price (the posterior variance is <span class="math inline">\Sigma_0/2</span>), and the insider’s expected profit is <span class="math inline">\frac{1}{2}\sigma_u\sqrt{\Sigma_0}</span>.</p>
+</section>
+<section id="the-lean-proof" class="level3">
+<h3 class="anchored" data-anchor-id="the-lean-proof">The Lean proof</h3>
+<p>I asked Claude Code to write the proof in Lean 4 with Mathlib. The full file is about 310 lines and you can <a href="kyle-lean/Kyle.lean">download it here</a>, along with the <a href="kyle-lean/lakefile.toml"><code>lakefile.toml</code></a>, <a href="kyle-lean/lean-toolchain"><code>lean-toolchain</code></a>, and <a href="kyle-lean/lake-manifest.json"><code>lake-manifest.json</code></a> needed to build it (or grab all four in a single <a href="kyle-lean.zip">zip file</a>). Let’s go through the main pieces.</p>
+<p>If you want to follow along on your own computer, the recommended way to install Lean is through VS Code and its Lean 4 extension, which walks you through the rest of the setup (see the <a href="https://lean-lang.org/install/">official install guide</a>); the commands to build the project are at the end of this example.</p>
+<p><strong>Step 1: the insider.</strong> We define the insider’s expected profit as a function of the price impact <code>lam</code><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>, the value surprise <code>d</code> <span class="math inline">= v - p_0</span>, and the order <code>x</code>, and prove that trading <code>d / (2 * lam)</code> beats any other order:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-1"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="1">1</button><span id="annotated-cell-1-1" class="code-annotation-target"><a href="#annotated-cell-1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> profit (lam d x : ℝ) : ℝ := (d - lam * x) * x</span>
+<span id="annotated-cell-1-2"><a href="#annotated-cell-1-2" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="2">2</button><span id="annotated-cell-1-3" class="code-annotation-target"><a href="#annotated-cell-1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> insider_best_response {lam : ℝ} (hlam : <span class="dv">0</span> &lt; lam) (d x : ℝ) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="3">3</button><span id="annotated-cell-1-4" class="code-annotation-target"><a href="#annotated-cell-1-4" aria-hidden="true" tabindex="-1"></a>    profit lam d x ≤ profit lam d (d / (<span class="dv">2</span> * lam)) := <span class="kw">by</span></span>
+<span id="annotated-cell-1-5"><a href="#annotated-cell-1-5" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Complete the square</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="4">4</button><span id="annotated-cell-1-6" class="code-annotation-target"><a href="#annotated-cell-1-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> key : profit lam d (d / (<span class="dv">2</span> * lam)) - profit lam d x</span>
+<span id="annotated-cell-1-7"><a href="#annotated-cell-1-7" aria-hidden="true" tabindex="-1"></a>      = lam * (x - d / (<span class="dv">2</span> * lam)) ^ <span class="dv">2</span> := <span class="kw">by</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="5">5</button><span id="annotated-cell-1-8" class="code-annotation-target"><a href="#annotated-cell-1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unfold</span> profit</span>
+<span id="annotated-cell-1-9"><a href="#annotated-cell-1-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">field_simp</span></span>
+<span id="annotated-cell-1-10"><a href="#annotated-cell-1-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ring</span></span>
+<span id="annotated-cell-1-11"><a href="#annotated-cell-1-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- The difference is lam times a square, so it cannot be negative</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="6">6</button><span id="annotated-cell-1-12" class="code-annotation-target"><a href="#annotated-cell-1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nlinarith</span> [mul_nonneg hlam.le (sq_nonneg (x - d / (<span class="dv">2</span> * lam)))]</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-1" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="1" data-code-annotation="1"><code>def</code> defines a function. <code>profit</code> takes three real numbers (<code>ℝ</code> is the set of real numbers) and returns a real number. The formula after <code>:=</code> is the insider’s expected profit, <span class="math inline">(d - \lambda x)x</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="3" data-code-annotation="2"><code>theorem</code> introduces a statement that Lean will check, here named <code>insider_best_response</code>. Each term in brackets is an input. <code>(d x : ℝ)</code> are two real numbers. <code>(hlam : 0 &lt; lam)</code> is a <em>hypothesis</em>: a proof that <span class="math inline">\lambda &gt; 0</span>, which we can use in the proof. Curly braces mean Lean works out <code>lam</code> on its own from the other inputs.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="4" data-code-annotation="3">The statement itself, after the colon: profit at any <code>x</code> is at most profit at <code>d / (2 * lam)</code>. The <code>:= by</code> that follows starts the proof, written as a sequence of tactics. Lines starting with <code>--</code>, like the next one, are comments.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="6,7" data-code-annotation="4"><code>have</code> states an intermediate result, named <code>key</code>: the difference between the two profits is <span class="math inline">\lambda(x - d/(2\lambda))^2</span>. This is the “complete the square” step you would write on paper.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="8,9,10" data-code-annotation="5">Three tactics prove <code>key</code>. <code>unfold</code> replaces <code>profit</code> with its definition, <code>field_simp</code> clears the denominators (it needs <span class="math inline">\lambda \neq 0</span>, which follows from <code>hlam</code>), and <code>ring</code> checks that the two sides are the same polynomial.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="12" data-code-annotation="6"><code>nlinarith</code> (nonlinear arithmetic) proves the main statement. It is given one hint: <span class="math inline">\lambda</span> times a square is non-negative. Combined with <code>key</code>, that is all it needs.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the insider’s best response
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">d = v - p_0</span> and <span class="math inline">\pi(x) = (d - \lambda x)x</span>.</p>
+<p><strong>Statement.</strong> If <span class="math inline">\lambda &gt; 0</span>, then for all <span class="math inline">d, x \in \mathbb{R}</span>,</p>
+<p><span class="math display">
+\pi(x) \le \pi\left(\frac{d}{2\lambda}\right).
+</span></p>
+<p><strong>Proof.</strong> At the candidate optimum, <span class="math inline">\pi\left(\frac{d}{2\lambda}\right) = \left(d - \frac{d}{2}\right)\frac{d}{2\lambda} = \frac{d^2}{4\lambda}</span>. Completing the square,</p>
+<p><span class="math display">
+\begin{aligned}
+\pi\left(\frac{d}{2\lambda}\right) - \pi(x) &amp;= \frac{d^2}{4\lambda} - dx + \lambda x^2 \\
+&amp;= \lambda\left(x - \frac{d}{2\lambda}\right)^2 \ge 0.
+\end{aligned}
+</span></p>
+<p>The equality is <code>key</code> in the Lean proof, and the inequality is the hint given to <code>nlinarith</code>.</p>
+</div>
+</div>
+</div>
+<p>Apart from the notation, the statement reads like math, and the proof follows the argument you would write on paper. The file also proves that this best response is unique, and that <code>profit</code> is indeed the expectation over noise trading of <span class="math inline">(v - p)x</span>.</p>
+<p>We can now say what it means for the insider’s strategy to be optimal, and show that this is the case exactly when <span class="math inline">\lambda &gt; 0</span> (the second-order condition) and <span class="math inline">\beta = 1/(2\lambda)</span> (the first-order condition):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-2"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="1">1</button><span id="annotated-cell-2-1" class="code-annotation-target"><a href="#annotated-cell-2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> InsiderOptimal (β lam : ℝ) : <span class="kw">Prop</span> :=</span>
+<span id="annotated-cell-2-2"><a href="#annotated-cell-2-2" aria-hidden="true" tabindex="-1"></a>  ∀ d x, profit lam d x ≤ profit lam d (β * d)</span>
+<span id="annotated-cell-2-3"><a href="#annotated-cell-2-3" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="2">2</button><span id="annotated-cell-2-4" class="code-annotation-target"><a href="#annotated-cell-2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> insider_condition (β lam : ℝ) :</span>
+<span id="annotated-cell-2-5"><a href="#annotated-cell-2-5" aria-hidden="true" tabindex="-1"></a>    InsiderOptimal β lam ↔ <span class="dv">0</span> &lt; lam ∧ β = <span class="dv">1</span> / (<span class="dv">2</span> * lam) := <span class="kw">by</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="3">3</button><span id="annotated-cell-2-6" class="code-annotation-target"><a href="#annotated-cell-2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">constructor</span></span>
+<span id="annotated-cell-2-7"><a href="#annotated-cell-2-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- (⇒) Optimality implies the two conditions</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="4">4</button><span id="annotated-cell-2-8" class="code-annotation-target"><a href="#annotated-cell-2-8" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">intro</span> h</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="5">5</button><span id="annotated-cell-2-9" class="code-annotation-target"><a href="#annotated-cell-2-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hlam : <span class="dv">0</span> &lt; lam := <span class="kw">by</span></span>
+<span id="annotated-cell-2-10"><a href="#annotated-cell-2-10" aria-hidden="true" tabindex="-1"></a>      <span class="kw">have</span> h0 := h <span class="dv">0</span> <span class="dv">1</span></span>
+<span id="annotated-cell-2-11"><a href="#annotated-cell-2-11" aria-hidden="true" tabindex="-1"></a>      <span class="kw">have</span> h1 := h <span class="dv">1</span> (β + <span class="dv">1</span>)</span>
+<span id="annotated-cell-2-12"><a href="#annotated-cell-2-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">unfold</span> profit <span class="kw">at</span> h0 h1</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="6">6</button><span id="annotated-cell-2-13" class="code-annotation-target"><a href="#annotated-cell-2-13" aria-hidden="true" tabindex="-1"></a>      <span class="fu">by_contra</span> hneg</span>
+<span id="annotated-cell-2-14"><a href="#annotated-cell-2-14" aria-hidden="true" tabindex="-1"></a>      <span class="kw">have</span> hzero : lam = <span class="dv">0</span> := <span class="kw">by</span> <span class="fu">linarith</span></span>
+<span id="annotated-cell-2-15"><a href="#annotated-cell-2-15" aria-hidden="true" tabindex="-1"></a>      <span class="fu">rw</span> [hzero] <span class="kw">at</span> h1</span>
+<span id="annotated-cell-2-16"><a href="#annotated-cell-2-16" aria-hidden="true" tabindex="-1"></a>      <span class="fu">linarith</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="7">7</button><span id="annotated-cell-2-17" class="code-annotation-target"><a href="#annotated-cell-2-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hβ := insider_best_response_unique hlam <span class="dv">1</span> (β * <span class="dv">1</span>) (h <span class="dv">1</span> _)</span>
+<span id="annotated-cell-2-18"><a href="#annotated-cell-2-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [mul_one] <span class="kw">at</span> hβ</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="8">8</button><span id="annotated-cell-2-19" class="code-annotation-target"><a href="#annotated-cell-2-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">exact</span> ⟨hlam, hβ⟩</span>
+<span id="annotated-cell-2-20"><a href="#annotated-cell-2-20" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- (⇐) The two conditions imply optimality</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="9">9</button><span id="annotated-cell-2-21" class="code-annotation-target"><a href="#annotated-cell-2-21" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">rintro</span> ⟨hlam, hβ⟩ d x</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="10">10</button><span id="annotated-cell-2-22" class="code-annotation-target"><a href="#annotated-cell-2-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hd : β * d = d / (<span class="dv">2</span> * lam) := <span class="kw">by</span></span>
+<span id="annotated-cell-2-23"><a href="#annotated-cell-2-23" aria-hidden="true" tabindex="-1"></a>      <span class="fu">rw</span> [hβ]</span>
+<span id="annotated-cell-2-24"><a href="#annotated-cell-2-24" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ring</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-2" data-target-annotation="11">11</button><span id="annotated-cell-2-25" class="code-annotation-target"><a href="#annotated-cell-2-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hd]</span>
+<span id="annotated-cell-2-26"><a href="#annotated-cell-2-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">exact</span> insider_best_response hlam d x</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-2" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="1,2" data-code-annotation="1">This definition returns a <code>Prop</code> (a proposition, a statement that is either true or false) rather than a number. It says that trading <code>β * d</code> is at least as good as any other order <code>x</code>, for any value surprise <code>d</code>. <code>∀</code> means “for all”.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="4,5" data-code-annotation="2">The statement: <code>↔︎</code> means “if and only if” and <code>∧</code> means “and”.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="6" data-code-annotation="3"><code>constructor</code> splits the “if and only if” into two goals, one for each direction. Each <code>·</code> below starts the proof of one of them.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="8" data-code-annotation="4"><code>intro</code> assumes the left-hand side, that the strategy is optimal, and names this assumption <code>h</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="9,10,11,12" data-code-annotation="5">Since <code>h</code> holds for any <code>d</code> and <code>x</code>, we can plug in the values we want. With <span class="math inline">d = 0</span> and <span class="math inline">x = 1</span>, we get <code>h0</code>, which simplifies to <span class="math inline">\lambda \ge 0</span>. With <span class="math inline">d = 1</span> and <span class="math inline">x = \beta + 1</span>, we get <code>h1</code>. <code>at</code> means that the tactic is applied to these hypotheses instead of the goal.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="13,14,15,16" data-code-annotation="6">A proof by contradiction: suppose that <span class="math inline">\lambda</span> is not positive. Given <code>h0</code>, it has to be 0, but then <code>h1</code> says <span class="math inline">\beta + 1 \le \beta</span>, which is false.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="17,18" data-code-annotation="7">Now that we know that <span class="math inline">\lambda &gt; 0</span>, we can use the uniqueness of the best response: for <span class="math inline">d = 1</span>, the order <span class="math inline">\beta \times 1</span> has to be equal to <span class="math inline">1/(2\lambda)</span>. <code>rw</code> (rewrite) then replaces <span class="math inline">\beta \times 1</span> with <span class="math inline">\beta</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="19" data-code-annotation="8"><code>exact</code> closes the goal with a proof we already have. Here the goal has two parts joined by “and”, so we give it a pair of proofs, written <code>⟨_, _⟩</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="9">9</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="21" data-code-annotation="9">The other direction. <code>rintro</code> assumes the right-hand side, splits it into its two parts, <code>hlam</code> and <code>hβ</code>, and picks an arbitrary <code>d</code> and <code>x</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="10">10</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="22,23,24" data-code-annotation="10">An intermediate result: <span class="math inline">\beta d</span> is the best response <span class="math inline">d/(2\lambda)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-2" data-target-annotation="11">11</dt>
+<dd>
+<span data-code-cell="annotated-cell-2" data-code-lines="25,26" data-code-annotation="11">Replace <span class="math inline">\beta d</span> with the best response, and apply the theorem we proved above.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the insider’s condition
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Definition.</strong> The strategy <span class="math inline">x = \beta d</span> is optimal if, for all <span class="math inline">d, x \in \mathbb{R}</span>, <span class="math inline">\pi(x) \le \pi(\beta d)</span>, where <span class="math inline">\pi(x) = (d - \lambda x)x</span>.</p>
+<p><strong>Statement.</strong> The strategy is optimal if and only if <span class="math inline">\lambda &gt; 0</span> and <span class="math inline">\beta = \frac{1}{2\lambda}</span>.</p>
+<p><strong>Proof (<span class="math inline">\Rightarrow</span>).</strong> With <span class="math inline">d = 0</span> and <span class="math inline">x = 1</span>, optimality says <span class="math inline">-\lambda \le 0</span>. If <span class="math inline">\lambda = 0</span>, then with <span class="math inline">d = 1</span> and <span class="math inline">x = \beta + 1</span>, optimality says <span class="math inline">\beta + 1 \le \beta</span>, a contradiction. So <span class="math inline">\lambda &gt; 0</span>. The best response is then unique and, for <span class="math inline">d = 1</span>, it is equal to <span class="math inline">\frac{1}{2\lambda}</span>, so <span class="math inline">\beta = \frac{1}{2\lambda}</span>.</p>
+<p><strong>Proof (<span class="math inline">\Leftarrow</span>).</strong> If <span class="math inline">\lambda &gt; 0</span> and <span class="math inline">\beta = \frac{1}{2\lambda}</span>, then <span class="math inline">\beta d = \frac{d}{2\lambda}</span> is the best response for any <span class="math inline">d</span>.</p>
+</div>
+</div>
+</div>
+<p><strong>Step 2: the market maker, with actual random variables.</strong> Step 1 is pure algebra, and step 3 will be too. For step 2, I wanted to use real probability theory, so the order flow is a random variable on a probability space and the moments come from Mathlib’s covariance and variance library. The file proves that when <code>u</code> is independent of <code>v</code> and both have finite variance, the order flow <code>y = β (v - p₀) + u</code> satisfies <span class="math inline">\text{Cov}(v, y) = \beta\,\text{Var}(v)</span> and <span class="math inline">\text{Var}(y) = \beta^2\text{Var}(v) + \text{Var}(u)</span>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-3"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="1">1</button><span id="annotated-cell-3-1" class="code-annotation-target"><a href="#annotated-cell-3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> orderflow_moments {v u : Ω → ℝ} (hv : MemLp v <span class="dv">2</span> P) (hu : MemLp u <span class="dv">2</span> P)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="2">2</button><span id="annotated-cell-3-2" class="code-annotation-target"><a href="#annotated-cell-3-2" aria-hidden="true" tabindex="-1"></a>    (hind : IndepFun v u P) (p₀ β : ℝ) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="3">3</button><span id="annotated-cell-3-3" class="code-annotation-target"><a href="#annotated-cell-3-3" aria-hidden="true" tabindex="-1"></a>    cov[v, <span class="kw">fun</span> ω ↦ β * (v ω - p₀) + u ω; P] = β * Var[v; P] ∧</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="4">4</button><span id="annotated-cell-3-4" class="code-annotation-target"><a href="#annotated-cell-3-4" aria-hidden="true" tabindex="-1"></a>    Var[<span class="kw">fun</span> ω ↦ β * (v ω - p₀) + u ω; P] = β ^ <span class="dv">2</span> * Var[v; P] + Var[u; P] := <span class="kw">by</span></span>
+<span id="annotated-cell-3-5"><a href="#annotated-cell-3-5" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Preliminaries</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="5">5</button><span id="annotated-cell-3-6" class="code-annotation-target"><a href="#annotated-cell-3-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hd : MemLp (<span class="kw">fun</span> ω ↦ β * (v ω - p₀)) <span class="dv">2</span> P :=</span>
+<span id="annotated-cell-3-7"><a href="#annotated-cell-3-7" aria-hidden="true" tabindex="-1"></a>    (hv.sub (memLp_const p₀)).const_mul β</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="6">6</button><span id="annotated-cell-3-8" class="code-annotation-target"><a href="#annotated-cell-3-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hcov_vu : cov[v, u; P] = <span class="dv">0</span> := hind.covariance_eq_zero hv hu</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="7">7</button><span id="annotated-cell-3-9" class="code-annotation-target"><a href="#annotated-cell-3-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hcov_d : ∀ X : Ω → ℝ, MemLp X <span class="dv">2</span> P →</span>
+<span id="annotated-cell-3-10"><a href="#annotated-cell-3-10" aria-hidden="true" tabindex="-1"></a>      cov[<span class="kw">fun</span> ω ↦ β * (v ω - p₀), X; P] = β * cov[v, X; P] := <span class="kw">by</span></span>
+<span id="annotated-cell-3-11"><a href="#annotated-cell-3-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">intro</span> X hX</span>
+<span id="annotated-cell-3-12"><a href="#annotated-cell-3-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [covariance_const_mul_left,</span>
+<span id="annotated-cell-3-13"><a href="#annotated-cell-3-13" aria-hidden="true" tabindex="-1"></a>      covariance_sub_const_left (hv.integrable one_le_two)]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="8">8</button><span id="annotated-cell-3-14" class="code-annotation-target"><a href="#annotated-cell-3-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hy : (<span class="kw">fun</span> ω ↦ β * (v ω - p₀) + u ω) = (<span class="kw">fun</span> ω ↦ β * (v ω - p₀)) + u := rfl</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="9">9</button><span id="annotated-cell-3-15" class="code-annotation-target"><a href="#annotated-cell-3-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">constructor</span></span>
+<span id="annotated-cell-3-16"><a href="#annotated-cell-3-16" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Cov(v, y) = β Var(v)</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="10">10</button><span id="annotated-cell-3-17" class="code-annotation-target"><a href="#annotated-cell-3-17" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">rw</span> [hy, covariance_add_right hv hd hu, covariance_comm, hcov_d v hv,</span>
+<span id="annotated-cell-3-18"><a href="#annotated-cell-3-18" aria-hidden="true" tabindex="-1"></a>      covariance_self hv.aemeasurable, hcov_vu]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="11">11</button><span id="annotated-cell-3-19" class="code-annotation-target"><a href="#annotated-cell-3-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ring</span></span>
+<span id="annotated-cell-3-20"><a href="#annotated-cell-3-20" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Var(y) = β² Var(v) + Var(u)</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="12">12</button><span id="annotated-cell-3-21" class="code-annotation-target"><a href="#annotated-cell-3-21" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">rw</span> [variance_fun_add hd hu, hcov_d u hu, hcov_vu,</span>
+<span id="annotated-cell-3-22"><a href="#annotated-cell-3-22" aria-hidden="true" tabindex="-1"></a>      ← covariance_self hd.aemeasurable, hcov_d _ hd, covariance_comm,</span>
+<span id="annotated-cell-3-23"><a href="#annotated-cell-3-23" aria-hidden="true" tabindex="-1"></a>      hcov_d v hv, covariance_self hv.aemeasurable]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="13">13</button><span id="annotated-cell-3-24" class="code-annotation-target"><a href="#annotated-cell-3-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ring</span></span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-3" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="1" data-code-annotation="1"><code>v u : Ω → ℝ</code> says that <code>v</code> and <code>u</code> are functions from the sample space <code>Ω</code> to the real numbers. This is the textbook definition of a random variable (the textbook also asks for measurability, which <code>MemLp</code> takes care of here). <code>Ω</code> and the probability measure <code>P</code> are declared once at the top of the file. <code>MemLp v 2 P</code> means that <code>v</code> has a finite second moment under <code>P</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="2" data-code-annotation="2"><code>IndepFun v u P</code> means that <code>v</code> and <code>u</code> are independent under <code>P</code>. The price <code>p₀</code> and the intensity <code>β</code> are ordinary numbers.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="3" data-code-annotation="3"><code>cov[X, Y; P]</code> is Mathlib’s notation for the covariance of <code>X</code> and <code>Y</code> under <code>P</code>. <code>fun ω ↦ β * (v ω - p₀) + u ω</code> is an anonymous function: the order flow <span class="math inline">y</span>, built from <code>v</code> and <code>u</code> outcome by outcome. This line says <span class="math inline">\text{Cov}(v, y) = \beta\,\text{Var}(v)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="4" data-code-annotation="4"><code>Var[X; P]</code> is the variance. This line says <span class="math inline">\text{Var}(y) = \beta^2\text{Var}(v) + \text{Var}(u)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="6,7" data-code-annotation="5">A technical step: <span class="math inline">\beta(v - p_0)</span> has a finite second moment, because subtracting a constant and multiplying by a constant preserve that property.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="8" data-code-annotation="6">Independence implies <span class="math inline">\text{Cov}(v, u) = 0</span>. This is a Mathlib theorem applied to our hypotheses.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="9,10,11,12,13" data-code-annotation="7">An intermediate result: for any random variable <code>X</code> with a finite second moment, <span class="math inline">\text{Cov}(\beta(v - p_0), X) = \beta\,\text{Cov}(v, X)</span>. <code>→</code> means “implies”. <code>intro</code> picks an arbitrary <code>X</code>, and <code>rw</code> transforms the goal using two Mathlib theorems (constants factor out of a covariance, and subtracting a constant does not change it).</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="14" data-code-annotation="8">Writes the order flow as the sum of two random variables, which is the form Mathlib’s theorem on the covariance of a sum expects. <code>rfl</code> (reflexivity) says that both sides are the same by definition.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="9">9</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="15" data-code-annotation="9">The goal has two parts joined by “and”, and <code>constructor</code> splits them.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="10">10</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="17,18" data-code-annotation="10">A chain of rewrites, applied in order: write the order flow as a sum, split the covariance of the sum, swap the arguments of the first covariance, factor out <span class="math inline">\beta</span>, replace <span class="math inline">\text{Cov}(v, v)</span> with <span class="math inline">\text{Var}(v)</span>, and replace <span class="math inline">\text{Cov}(v, u)</span> with 0.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="11">11</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="19" data-code-annotation="11">What is left is <span class="math inline">\beta\,\text{Var}(v) + 0 = \beta\,\text{Var}(v)</span>, which <code>ring</code> proves.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="12">12</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="21,22,23" data-code-annotation="12">Same idea: expand the variance of the sum, then show that the covariance term is zero. The <code>←</code> applies a theorem from right to left, here to write <span class="math inline">\text{Var}(\beta(v - p_0))</span> as the covariance of <span class="math inline">\beta(v - p_0)</span> with itself, so that <span class="math inline">\beta</span> can be factored out twice.</span>
+</dd>
+<dt data-target-cell="annotated-cell-3" data-target-annotation="13">13</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="24" data-code-annotation="13">What is left is <span class="math inline">\beta(\beta\,\text{Var}(v)) + 2(\beta \cdot 0) + \text{Var}(u) = \beta^2\,\text{Var}(v) + \text{Var}(u)</span>.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the moments of the order flow
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Statement.</strong> Let <span class="math inline">v</span> and <span class="math inline">u</span> be independent random variables with finite second moments, and let <span class="math inline">y = \beta(v - p_0) + u</span> for constants <span class="math inline">p_0</span> and <span class="math inline">\beta</span>. Then</p>
+<p><span class="math display">
+\text{Cov}(v, y) = \beta\,\text{Var}(v), \qquad \text{Var}(y) = \beta^2\,\text{Var}(v) + \text{Var}(u).
+</span></p>
+<p><strong>Proof.</strong> Independence implies <span class="math inline">\text{Cov}(v, u) = 0</span>. Since covariance is bilinear and the constant <span class="math inline">p_0</span> drops out,</p>
+<p><span class="math display">
+\begin{aligned}
+\text{Cov}(v, y) &amp;= \text{Cov}(v, \beta(v - p_0)) + \text{Cov}(v, u) \\
+&amp;= \beta\,\text{Cov}(v, v) + 0 \\
+&amp;= \beta\,\text{Var}(v),
+\end{aligned}
+</span></p>
+<p>and</p>
+<p><span class="math display">
+\begin{aligned}
+\text{Var}(y) &amp;= \text{Var}(\beta(v - p_0)) + 2\,\text{Cov}(\beta(v - p_0), u) + \text{Var}(u) \\
+&amp;= \beta^2\,\text{Var}(v) + 2\beta\,\text{Cov}(v, u) + \text{Var}(u) \\
+&amp;= \beta^2\,\text{Var}(v) + \text{Var}(u).
+\end{aligned}
+</span></p>
+</div>
+</div>
+</div>
+<p>The market maker sets the price equal to <span class="math inline">E[v \mid y]</span>, and because everything is Gaussian, this conditional expectation is linear in <span class="math inline">y</span>. That result is in every graduate textbook, but I could not find it in Mathlib (more on this below), so we have to prove it. The trick is to look at the regression residual <span class="math inline">R = v - ky</span>, with <span class="math inline">k = \text{Cov}(v, y)/\text{Var}(y)</span>. It is uncorrelated with <span class="math inline">y</span> and, with Gaussian variables, uncorrelated means independent:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-4"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="1">1</button><span id="annotated-cell-4-1" class="code-annotation-target"><a href="#annotated-cell-4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">abbrev</span> info (y : Ω → ℝ) : MeasurableSpace Ω :=</span>
+<span id="annotated-cell-4-2"><a href="#annotated-cell-4-2" aria-hidden="true" tabindex="-1"></a>  MeasurableSpace.comap y inferInstance</span>
+<span id="annotated-cell-4-3"><a href="#annotated-cell-4-3" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="2">2</button><span id="annotated-cell-4-4" class="code-annotation-target"><a href="#annotated-cell-4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> gaussian_conditioning {v y : Ω → ℝ} (hvm : Measurable v)</span>
+<span id="annotated-cell-4-5"><a href="#annotated-cell-4-5" aria-hidden="true" tabindex="-1"></a>    (hym : Measurable y) (hG : HasGaussianLaw (<span class="kw">fun</span> ω ↦ (v ω, y ω)) P)</span>
+<span id="annotated-cell-4-6"><a href="#annotated-cell-4-6" aria-hidden="true" tabindex="-1"></a>    (hy : Var[y; P] ≠ <span class="dv">0</span>) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="3">3</button><span id="annotated-cell-4-7" class="code-annotation-target"><a href="#annotated-cell-4-7" aria-hidden="true" tabindex="-1"></a>    P[v | info y] =ᵐ[P]</span>
+<span id="annotated-cell-4-8"><a href="#annotated-cell-4-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">fun</span> ω ↦ P[v] + cov[v, y; P] / Var[y; P] * (y ω - P[y]) := <span class="kw">by</span></span>
+<span id="annotated-cell-4-9"><a href="#annotated-cell-4-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Define the regression residual R = v - k y</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="4">4</button><span id="annotated-cell-4-10" class="code-annotation-target"><a href="#annotated-cell-4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set</span> k := cov[v, y; P] / Var[y; P] <span class="kw">with</span> hk</span>
+<span id="annotated-cell-4-11"><a href="#annotated-cell-4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set</span> R : Ω → ℝ := <span class="kw">fun</span> ω ↦ v ω - k * y ω <span class="kw">with</span> hR</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="5">5</button><span id="annotated-cell-4-12" class="code-annotation-target"><a href="#annotated-cell-4-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hv2 : MemLp v <span class="dv">2</span> P := hG.fst.memLp_two</span>
+<span id="annotated-cell-4-13"><a href="#annotated-cell-4-13" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hky2 : MemLp (<span class="kw">fun</span> ω ↦ k * y ω) <span class="dv">2</span> P := hG.snd.memLp_two.const_mul k</span>
+<span id="annotated-cell-4-14"><a href="#annotated-cell-4-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hvi : Integrable v P := hv2.integrable one_le_two</span>
+<span id="annotated-cell-4-15"><a href="#annotated-cell-4-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hkyi : Integrable (<span class="kw">fun</span> ω ↦ k * y ω) P := hky2.integrable one_le_two</span>
+<span id="annotated-cell-4-16"><a href="#annotated-cell-4-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hRi : Integrable R P := hvi.sub hkyi</span>
+<span id="annotated-cell-4-17"><a href="#annotated-cell-4-17" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- R and y are jointly Gaussian and uncorrelated, so they are independent</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="6">6</button><span id="annotated-cell-4-18" class="code-annotation-target"><a href="#annotated-cell-4-18" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hRy : HasGaussianLaw (<span class="kw">fun</span> ω ↦ (R ω, y ω)) P := <span class="kw">by</span></span>
+<span id="annotated-cell-4-19"><a href="#annotated-cell-4-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=</span>
+<span id="annotated-cell-4-20"><a href="#annotated-cell-4-20" aria-hidden="true" tabindex="-1"></a>      (ContinuousLinearMap.fst ℝ ℝ ℝ - k • ContinuousLinearMap.snd ℝ ℝ ℝ).prod</span>
+<span id="annotated-cell-4-21"><a href="#annotated-cell-4-21" aria-hidden="true" tabindex="-1"></a>        (ContinuousLinearMap.snd ℝ ℝ ℝ)</span>
+<span id="annotated-cell-4-22"><a href="#annotated-cell-4-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">simpa</span> [L, hR, Function.comp_def] <span class="kw">using</span> hG.map L</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="7">7</button><span id="annotated-cell-4-23" class="code-annotation-target"><a href="#annotated-cell-4-23" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hcov : cov[R, y; P] = <span class="dv">0</span> := <span class="kw">by</span></span>
+<span id="annotated-cell-4-24"><a href="#annotated-cell-4-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> h : cov[R, y; P] = cov[v, y; P] - cov[<span class="kw">fun</span> ω ↦ k * y ω, y; P] :=</span>
+<span id="annotated-cell-4-25"><a href="#annotated-cell-4-25" aria-hidden="true" tabindex="-1"></a>      covariance_sub_left hv2 hky2 hG.snd.memLp_two</span>
+<span id="annotated-cell-4-26"><a href="#annotated-cell-4-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [h, covariance_const_mul_left, covariance_self hym.aemeasurable, hk]</span>
+<span id="annotated-cell-4-27"><a href="#annotated-cell-4-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">field_simp</span></span>
+<span id="annotated-cell-4-28"><a href="#annotated-cell-4-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ring</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="8">8</button><span id="annotated-cell-4-29" class="code-annotation-target"><a href="#annotated-cell-4-29" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hind : IndepFun R y P := hRy.indepFun_of_covariance_eq_zero hcov</span>
+<span id="annotated-cell-4-30"><a href="#annotated-cell-4-30" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- So E[R | y] = E[R], and E[k y | y] = k y</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="9">9</button><span id="annotated-cell-4-31" class="code-annotation-target"><a href="#annotated-cell-4-31" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hER : P[R | info y] =ᵐ[P] <span class="kw">fun</span> _ ↦ P[R] :=</span>
+<span id="annotated-cell-4-32"><a href="#annotated-cell-4-32" aria-hidden="true" tabindex="-1"></a>    condExp_indep_eq (hvm.sub (hym.const_mul k)).comap_le hym.comap_le</span>
+<span id="annotated-cell-4-33"><a href="#annotated-cell-4-33" aria-hidden="true" tabindex="-1"></a>      (comap_measurable R).stronglyMeasurable hind</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="10">10</button><span id="annotated-cell-4-34" class="code-annotation-target"><a href="#annotated-cell-4-34" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hEy : P[<span class="kw">fun</span> ω ↦ k * y ω | info y] = <span class="kw">fun</span> ω ↦ k * y ω :=</span>
+<span id="annotated-cell-4-35"><a href="#annotated-cell-4-35" aria-hidden="true" tabindex="-1"></a>    condExp_of_stronglyMeasurable hym.comap_le</span>
+<span id="annotated-cell-4-36"><a href="#annotated-cell-4-36" aria-hidden="true" tabindex="-1"></a>      ((comap_measurable y).const_mul k).stronglyMeasurable hkyi</span>
+<span id="annotated-cell-4-37"><a href="#annotated-cell-4-37" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Add the two pieces: v = R + k y</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="11">11</button><span id="annotated-cell-4-38" class="code-annotation-target"><a href="#annotated-cell-4-38" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hadd := condExp_add hRi hkyi (info y)</span>
+<span id="annotated-cell-4-39"><a href="#annotated-cell-4-39" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hsum : v = R + <span class="kw">fun</span> ω ↦ k * y ω := <span class="kw">by</span> <span class="fu">funext</span> ω; <span class="fu">simp</span> [hR]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="12">12</button><span id="annotated-cell-4-40" class="code-annotation-target"><a href="#annotated-cell-4-40" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hmean : P[R] = P[v] - k * P[y] := <span class="kw">by</span></span>
+<span id="annotated-cell-4-41"><a href="#annotated-cell-4-41" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hR, integral_sub hvi hkyi, integral_const_mul]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="13">13</button><span id="annotated-cell-4-42" class="code-annotation-target"><a href="#annotated-cell-4-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [← hsum, hEy] <span class="kw">at</span> hadd</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-4" data-target-annotation="14">14</button><span id="annotated-cell-4-43" class="code-annotation-target"><a href="#annotated-cell-4-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter_upwards</span> [hadd, hER] <span class="kw">with</span> ω h1 h2</span>
+<span id="annotated-cell-4-44"><a href="#annotated-cell-4-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [h1, Pi.add_apply, h2, hmean]</span>
+<span id="annotated-cell-4-45"><a href="#annotated-cell-4-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ring</span></span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-4" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="1,2" data-code-annotation="1"><code>info y</code> is a shorthand for <span class="math inline">\sigma(y)</span>, the information revealed by observing <code>y</code> (Mathlib calls it <code>MeasurableSpace.comap</code>).</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="4,5,6" data-code-annotation="2">The hypotheses: <code>v</code> and <code>y</code> are random variables (<code>Measurable</code>), they are jointly Gaussian, and <code>y</code> is not a constant.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="7,8" data-code-annotation="3">The conclusion: <span class="math inline">E[v \mid y] = E[v] + \frac{\text{Cov}(v, y)}{\text{Var}(y)}(y - E[y])</span>. <code>P[v]</code> is the expectation of <code>v</code> under <code>P</code>, and <code>P[v | info y]</code> is its conditional expectation given <code>y</code>. <code>=ᵐ[P]</code> means “equal almost surely”.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="10,11" data-code-annotation="4"><code>set</code> gives a name to the regression coefficient, <code>k</code>, and to the residual, <code>R</code>. The <code>with</code> keeps their definitions at hand, as <code>hk</code> and <code>hR</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="12,13,14,15,16" data-code-annotation="5">Housekeeping: Gaussian variables have finite second moments, so all the expectations we need exist.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="18,19,20,21,22" data-code-annotation="6">The residual and <code>y</code> are jointly Gaussian, because <span class="math inline">(R, y)</span> is a linear function of <span class="math inline">(v, y)</span>. <code>L</code> is that linear function, and <code>simpa</code> simplifies both sides until they match.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="23,24,25,26,27,28" data-code-annotation="7">The residual is uncorrelated with <code>y</code>: <span class="math inline">\text{Cov}(R, y) = \text{Cov}(v, y) - k\,\text{Var}(y) = 0</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="29" data-code-annotation="8">Jointly Gaussian and uncorrelated implies independent. This is a Mathlib theorem.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="9">9</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="31,32,33" data-code-annotation="9">Independence means that <code>y</code> tells us nothing about the residual: <span class="math inline">E[R \mid y] = E[R]</span>. This is also a Mathlib theorem.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="10">10</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="34,35,36" data-code-annotation="10">Given <code>y</code>, <span class="math inline">ky</span> is known: <span class="math inline">E[ky \mid y] = ky</span>. Another Mathlib theorem.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="11">11</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="38,39" data-code-annotation="11">Conditional expectation is linear, and the value is the sum of the two pieces, <span class="math inline">v = R + ky</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="12">12</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="40,41" data-code-annotation="12">The mean of the residual is <span class="math inline">E[R] = E[v] - kE[y]</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="13">13</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="42" data-code-annotation="13">Combine: <span class="math inline">E[v \mid y] = E[R \mid y] + ky</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-4" data-target-annotation="14">14</dt>
+<dd>
+<span data-code-cell="annotated-cell-4" data-code-lines="43,44,45" data-code-annotation="14"><code>filter_upwards</code> takes an outcome <code>ω</code> at which the almost sure equalities hold. We substitute them, and <code>ring</code> checks what is left, <span class="math inline">E[v] - kE[y] + ky = E[v] + k(y - E[y])</span>.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: Gaussian conditioning
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Statement.</strong> If <span class="math inline">(v, y)</span> is jointly Gaussian and <span class="math inline">\text{Var}(y) &gt; 0</span>, then</p>
+<p><span class="math display">
+E[v \mid y] = E[v] + \frac{\text{Cov}(v, y)}{\text{Var}(y)}\left(y - E[y]\right).
+</span></p>
+<p><strong>Proof.</strong> Let <span class="math inline">k = \text{Cov}(v, y)/\text{Var}(y)</span> and <span class="math inline">R = v - ky</span>. Then</p>
+<p><span class="math display">
+\text{Cov}(R, y) = \text{Cov}(v, y) - k\,\text{Var}(y) = 0.
+</span></p>
+<p>As a linear function of <span class="math inline">(v, y)</span>, <span class="math inline">(R, y)</span> is jointly Gaussian, so <span class="math inline">R</span> and <span class="math inline">y</span> are independent and <span class="math inline">E[R \mid y] = E[R]</span>. Since <span class="math inline">v = R + ky</span>,</p>
+<p><span class="math display">
+\begin{aligned}
+E[v \mid y] &amp;= E[R \mid y] + E[ky \mid y] \\
+&amp;= E[R] + ky \\
+&amp;= E[v] - kE[y] + ky \\
+&amp;= E[v] + k\left(y - E[y]\right).
+\end{aligned}
+</span></p>
+</div>
+</div>
+</div>
+<p>We can now link the price to the market maker’s condition, <span class="math inline">\lambda = \beta\Sigma_0/(\beta^2\Sigma_0 + \sigma_u^2)</span>. The theorem says that the price <span class="math inline">p_0 + \lambda y</span> is equal to <span class="math inline">E[v \mid y]</span> if and only if this condition holds:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-5"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="1">1</button><span id="annotated-cell-5-1" class="code-annotation-target"><a href="#annotated-cell-5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> zeroProfitPricing (V σ β lam : ℝ) : <span class="kw">Prop</span> := lam = β * V / (β ^ <span class="dv">2</span> * V + σ ^ <span class="dv">2</span>)</span>
+<span id="annotated-cell-5-2"><a href="#annotated-cell-5-2" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="2">2</button><span id="annotated-cell-5-3" class="code-annotation-target"><a href="#annotated-cell-5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> market_maker_pricing {v u y : Ω → ℝ} {p₀ β lam : ℝ} {V σ : ℝ≥<span class="dv">0</span>}</span>
+<span id="annotated-cell-5-4"><a href="#annotated-cell-5-4" aria-hidden="true" tabindex="-1"></a>    (hvm : Measurable v) (hum : Measurable u)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="3">3</button><span id="annotated-cell-5-5" class="code-annotation-target"><a href="#annotated-cell-5-5" aria-hidden="true" tabindex="-1"></a>    (hv : HasLaw v (gaussianReal p₀ V) P)</span>
+<span id="annotated-cell-5-6"><a href="#annotated-cell-5-6" aria-hidden="true" tabindex="-1"></a>    (hu : HasLaw u (gaussianReal <span class="dv">0</span> (σ ^ <span class="dv">2</span>)) P)</span>
+<span id="annotated-cell-5-7"><a href="#annotated-cell-5-7" aria-hidden="true" tabindex="-1"></a>    (hind : IndepFun v u P) (hσ : <span class="dv">0</span> &lt; σ)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="4">4</button><span id="annotated-cell-5-8" class="code-annotation-target"><a href="#annotated-cell-5-8" aria-hidden="true" tabindex="-1"></a>    (hy : y = <span class="kw">fun</span> ω ↦ β * (v ω - p₀) + u ω) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="5">5</button><span id="annotated-cell-5-9" class="code-annotation-target"><a href="#annotated-cell-5-9" aria-hidden="true" tabindex="-1"></a>    P[v | info y] =ᵐ[P] (<span class="kw">fun</span> ω ↦ p₀ + lam * y ω) ↔</span>
+<span id="annotated-cell-5-10"><a href="#annotated-cell-5-10" aria-hidden="true" tabindex="-1"></a>      zeroProfitPricing V σ β lam := <span class="kw">by</span></span>
+<span id="annotated-cell-5-11"><a href="#annotated-cell-5-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Moments of the value, the noise, and the order flow</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="6">6</button><span id="annotated-cell-5-12" class="code-annotation-target"><a href="#annotated-cell-5-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hvg : HasGaussianLaw v P := hv.hasGaussianLaw</span>
+<span id="annotated-cell-5-13"><a href="#annotated-cell-5-13" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hug : HasGaussianLaw u P := hu.hasGaussianLaw</span>
+<span id="annotated-cell-5-14"><a href="#annotated-cell-5-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hEv : P[v] = p₀ := <span class="kw">by</span> <span class="fu">rw</span> [hv.integral_eq, integral_id_gaussianReal]</span>
+<span id="annotated-cell-5-15"><a href="#annotated-cell-5-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hEu : P[u] = <span class="dv">0</span> := <span class="kw">by</span> <span class="fu">rw</span> [hu.integral_eq, integral_id_gaussianReal]</span>
+<span id="annotated-cell-5-16"><a href="#annotated-cell-5-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hVv : Var[v; P] = V := <span class="kw">by</span> <span class="fu">rw</span> [hv.variance_eq, variance_id_gaussianReal]</span>
+<span id="annotated-cell-5-17"><a href="#annotated-cell-5-17" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hVu : Var[u; P] = σ ^ <span class="dv">2</span> := <span class="kw">by</span></span>
+<span id="annotated-cell-5-18"><a href="#annotated-cell-5-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hu.variance_eq, variance_id_gaussianReal, NNReal.coe_pow]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="7">7</button><span id="annotated-cell-5-19" class="code-annotation-target"><a href="#annotated-cell-5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">obtain</span> ⟨hcov, hvar⟩ := orderflow_moments hvg.memLp_two hug.memLp_two hind p₀ β</span>
+<span id="annotated-cell-5-20"><a href="#annotated-cell-5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [← hy, hVv] <span class="kw">at</span> hcov</span>
+<span id="annotated-cell-5-21"><a href="#annotated-cell-5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [← hy, hVv, hVu] <span class="kw">at</span> hvar</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="8">8</button><span id="annotated-cell-5-22" class="code-annotation-target"><a href="#annotated-cell-5-22" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hEy : P[y] = <span class="dv">0</span> := <span class="kw">by</span></span>
+<span id="annotated-cell-5-23"><a href="#annotated-cell-5-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hd : Integrable (<span class="kw">fun</span> ω ↦ β * (v ω - p₀)) P :=</span>
+<span id="annotated-cell-5-24"><a href="#annotated-cell-5-24" aria-hidden="true" tabindex="-1"></a>      (hvg.integrable.sub (integrable_const p₀)).const_mul β</span>
+<span id="annotated-cell-5-25"><a href="#annotated-cell-5-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hy, integral_add hd hug.integrable, integral_const_mul,</span>
+<span id="annotated-cell-5-26"><a href="#annotated-cell-5-26" aria-hidden="true" tabindex="-1"></a>      integral_sub hvg.integrable (integrable_const p₀), hEv, hEu]</span>
+<span id="annotated-cell-5-27"><a href="#annotated-cell-5-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">simp</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="9">9</button><span id="annotated-cell-5-28" class="code-annotation-target"><a href="#annotated-cell-5-28" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hpos : Var[y; P] ≠ <span class="dv">0</span> := <span class="kw">by</span> <span class="fu">rw</span> [hvar]; <span class="fu">positivity</span></span>
+<span id="annotated-cell-5-29"><a href="#annotated-cell-5-29" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- The value and the order flow are jointly Gaussian</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="10">10</button><span id="annotated-cell-5-30" class="code-annotation-target"><a href="#annotated-cell-5-30" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hym : Measurable y := <span class="kw">by</span> <span class="fu">rw</span> [hy]; <span class="fu">fun_prop</span></span>
+<span id="annotated-cell-5-31"><a href="#annotated-cell-5-31" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hG : HasGaussianLaw (<span class="kw">fun</span> ω ↦ (v ω, y ω)) P := <span class="kw">by</span></span>
+<span id="annotated-cell-5-32"><a href="#annotated-cell-5-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> L : ℝ × ℝ →L[ℝ] ℝ × ℝ := (ContinuousLinearMap.fst ℝ ℝ ℝ).prod</span>
+<span id="annotated-cell-5-33"><a href="#annotated-cell-5-33" aria-hidden="true" tabindex="-1"></a>      (β • ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="11">11</button><span id="annotated-cell-5-34" class="code-annotation-target"><a href="#annotated-cell-5-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> := ((hind.hasGaussianLaw hvg hug).map L).isGaussian_map</span>
+<span id="annotated-cell-5-35"><a href="#annotated-cell-5-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> h : (<span class="kw">fun</span> ω ↦ (v ω, y ω))</span>
+<span id="annotated-cell-5-36"><a href="#annotated-cell-5-36" aria-hidden="true" tabindex="-1"></a>        = (<span class="kw">fun</span> x ↦ x + ((<span class="dv">0</span> : ℝ), -β * p₀)) ∘ L ∘ <span class="kw">fun</span> ω ↦ (v ω, u ω) := <span class="kw">by</span></span>
+<span id="annotated-cell-5-37"><a href="#annotated-cell-5-37" aria-hidden="true" tabindex="-1"></a>      <span class="fu">funext</span> ω</span>
+<span id="annotated-cell-5-38"><a href="#annotated-cell-5-38" aria-hidden="true" tabindex="-1"></a>      <span class="fu">simp</span> [L, hy]</span>
+<span id="annotated-cell-5-39"><a href="#annotated-cell-5-39" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ring</span></span>
+<span id="annotated-cell-5-40"><a href="#annotated-cell-5-40" aria-hidden="true" tabindex="-1"></a>    <span class="fu">constructor</span></span>
+<span id="annotated-cell-5-41"><a href="#annotated-cell-5-41" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [h, ← Measure.map_map (<span class="kw">by</span> <span class="fu">fun_prop</span>) (<span class="kw">by</span> <span class="fu">fun_prop</span>)]</span>
+<span id="annotated-cell-5-42"><a href="#annotated-cell-5-42" aria-hidden="true" tabindex="-1"></a>    <span class="fu">infer_instance</span></span>
+<span id="annotated-cell-5-43"><a href="#annotated-cell-5-43" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Gaussian conditioning gives E[v | y] = p₀ + k y, with k = Cov(v, y) / Var(y)</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="12">12</button><span id="annotated-cell-5-44" class="code-annotation-target"><a href="#annotated-cell-5-44" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hE := gaussian_conditioning hvm hym hG hpos</span>
+<span id="annotated-cell-5-45"><a href="#annotated-cell-5-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [hcov, hvar, hEv, hEy] <span class="kw">at</span> hE</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="13">13</button><span id="annotated-cell-5-46" class="code-annotation-target"><a href="#annotated-cell-5-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unfold</span> zeroProfitPricing</span>
+<span id="annotated-cell-5-47"><a href="#annotated-cell-5-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">constructor</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="14">14</button><span id="annotated-cell-5-48" class="code-annotation-target"><a href="#annotated-cell-5-48" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">intro</span> h</span>
+<span id="annotated-cell-5-49"><a href="#annotated-cell-5-49" aria-hidden="true" tabindex="-1"></a>    <span class="fu">by_contra</span> hne</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="15">15</button><span id="annotated-cell-5-50" class="code-annotation-target"><a href="#annotated-cell-5-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hy0 : y =ᵐ[P] <span class="dv">0</span> := <span class="kw">by</span></span>
+<span id="annotated-cell-5-51"><a href="#annotated-cell-5-51" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter_upwards</span> [h, hE] <span class="kw">with</span> ω h1 h2</span>
+<span id="annotated-cell-5-52"><a href="#annotated-cell-5-52" aria-hidden="true" tabindex="-1"></a>      <span class="kw">have</span> h3 : (lam - β * V / (β ^ <span class="dv">2</span> * V + σ ^ <span class="dv">2</span>)) * y ω = <span class="dv">0</span> := <span class="kw">by</span> <span class="fu">linarith</span></span>
+<span id="annotated-cell-5-53"><a href="#annotated-cell-5-53" aria-hidden="true" tabindex="-1"></a>      <span class="fu">exact</span> (mul_eq_zero.mp h3).resolve_left (sub_ne_zero.mpr hne)</span>
+<span id="annotated-cell-5-54"><a href="#annotated-cell-5-54" aria-hidden="true" tabindex="-1"></a>    <span class="fu">exact</span> hpos (<span class="kw">by</span> <span class="fu">rw</span> [variance_congr hy0, variance_zero])</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-5" data-target-annotation="16">16</button><span id="annotated-cell-5-55" class="code-annotation-target"><a href="#annotated-cell-5-55" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">intro</span> h</span>
+<span id="annotated-cell-5-56"><a href="#annotated-cell-5-56" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [h]</span>
+<span id="annotated-cell-5-57"><a href="#annotated-cell-5-57" aria-hidden="true" tabindex="-1"></a>    <span class="fu">simpa</span> <span class="kw">using</span> hE</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-5" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="1" data-code-annotation="1">The market maker’s condition. Like <code>InsiderOptimal</code>, it is a <code>Prop</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="3,4" data-code-annotation="2">The setup: three random variables, <code>v</code>, <code>u</code>, and <code>y</code>, and the parameters of the model. <code>ℝ≥0</code> is the set of non-negative real numbers, which we use for the variance <code>V</code> and the standard deviation <code>σ</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="5,6,7" data-code-annotation="3">The assumptions of the model: <span class="math inline">v \sim N(p_0, V)</span>, <span class="math inline">u \sim N(0, \sigma^2)</span>, the two are independent, and <span class="math inline">\sigma &gt; 0</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="8" data-code-annotation="4">The order flow: <span class="math inline">y = \beta(v - p_0) + u</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="9,10" data-code-annotation="5">The statement: <span class="math inline">E[v \mid y] = p_0 + \lambda y</span> (almost surely) if and only if the market maker’s condition holds.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="12,13,14,15,16,17,18" data-code-annotation="6">The moments of <code>v</code> and <code>u</code>, which Mathlib knows for normal random variables.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="19,20,21" data-code-annotation="7">Our previous theorem gives the moments of the order flow. <code>obtain</code> names its two parts, <code>hcov</code> for the covariance and <code>hvar</code> for the variance, and we substitute the values of <span class="math inline">\text{Var}(v)</span> and <span class="math inline">\text{Var}(u)</span> in them.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="22,23,24,25,26,27" data-code-annotation="8">The order flow has mean zero, because <span class="math inline">E[v] = p_0</span> and <span class="math inline">E[u] = 0</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="9">9</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="28" data-code-annotation="9">The order flow is not a constant, because <span class="math inline">\text{Var}(y) = \beta^2 V + \sigma^2 &gt; 0</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="10">10</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="30,31,32,33" data-code-annotation="10">The value and the order flow are jointly Gaussian. Independent Gaussian variables are jointly Gaussian, so this is true of <span class="math inline">(v, u)</span>, and <code>L</code> is the linear function <span class="math inline">(v, u) \mapsto (v, \beta v + u)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="11">11</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="34,35,36,37,38,39,40,41,42" data-code-annotation="11"><span class="math inline">(v, y)</span> is equal to <code>L</code> plus a constant, and adding a constant keeps it Gaussian. Mathlib knows this last part, and <code>infer_instance</code> finds it.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="12">12</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="44,45" data-code-annotation="12">Apply Gaussian conditioning and substitute the moments: <span class="math inline">E[v \mid y] = p_0 + ky</span>, with <span class="math inline">k = \beta V/(\beta^2 V + \sigma^2)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="13">13</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="46,47" data-code-annotation="13">What is left to prove is that <span class="math inline">E[v \mid y] = p_0 + \lambda y</span> if and only if <span class="math inline">\lambda = k</span>. We look at one direction at a time.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="14">14</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="48,49" data-code-annotation="14">First direction, by contradiction: suppose that <span class="math inline">E[v \mid y] = p_0 + \lambda y</span>, but that <span class="math inline">\lambda \neq k</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="15">15</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="50,51,52,53,54" data-code-annotation="15">Then <span class="math inline">(\lambda - k)y = 0</span>, so <span class="math inline">y = 0</span> almost surely, which contradicts the fact that <span class="math inline">y</span> is not a constant.</span>
+</dd>
+<dt data-target-cell="annotated-cell-5" data-target-annotation="16">16</dt>
+<dd>
+<span data-code-cell="annotated-cell-5" data-code-lines="55,56,57" data-code-annotation="16">Other direction: replace <span class="math inline">\lambda</span> with <span class="math inline">k</span>, and this is what Gaussian conditioning says.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the market maker’s condition
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Statement.</strong> Let <span class="math inline">v \sim N(p_0, \Sigma_0)</span> and <span class="math inline">u \sim N(0, \sigma_u^2)</span> be independent, with <span class="math inline">\sigma_u &gt; 0</span>, and let <span class="math inline">y = \beta(v - p_0) + u</span>. Then</p>
+<p><span class="math display">
+E[v \mid y] = p_0 + \lambda y \iff \lambda = \frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2}.
+</span></p>
+<p><strong>Proof.</strong> We have <span class="math inline">E[v] = p_0</span> and <span class="math inline">E[y] = 0</span>. Since <span class="math inline">v</span> and <span class="math inline">u</span> are independent and normal, <span class="math inline">(v, y)</span> is jointly normal. By Gaussian conditioning and the moments of the order flow,</p>
+<p><span class="math display">
+E[v \mid y] = p_0 + ky, \qquad k = \frac{\text{Cov}(v, y)}{\text{Var}(y)} = \frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2}.
+</span></p>
+<p>If <span class="math inline">\lambda = k</span>, then <span class="math inline">E[v \mid y] = p_0 + \lambda y</span>. Conversely, if <span class="math inline">E[v \mid y] = p_0 + \lambda y</span>, then <span class="math inline">(\lambda - k)y = 0</span> and, because <span class="math inline">y</span> is not a constant, <span class="math inline">\lambda = k</span>.</p>
+</div>
+</div>
+</div>
+<p><strong>Step 3: the fixed point.</strong> We are back to pure algebra. The theorem says that the insider’s condition (step 1) and the market maker’s condition (step 2) hold together <em>if and only if</em> <span class="math inline">\beta</span> and <span class="math inline">\lambda</span> take Kyle’s values:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-6"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="1">1</button><span id="annotated-cell-6-1" class="code-annotation-target"><a href="#annotated-cell-6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> kyle_equilibrium {V σ β lam : ℝ} (hV : <span class="dv">0</span> &lt; V) (hσ : <span class="dv">0</span> &lt; σ) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="2">2</button><span id="annotated-cell-6-2" class="code-annotation-target"><a href="#annotated-cell-6-2" aria-hidden="true" tabindex="-1"></a>    ((<span class="dv">0</span> &lt; lam ∧ β = <span class="dv">1</span> / (<span class="dv">2</span> * lam)) ∧ zeroProfitPricing V σ β lam) ↔</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="3">3</button><span id="annotated-cell-6-3" class="code-annotation-target"><a href="#annotated-cell-6-3" aria-hidden="true" tabindex="-1"></a>      (β = σ / √V ∧ lam = √V / (<span class="dv">2</span> * σ)) := <span class="kw">by</span></span>
+<span id="annotated-cell-6-4"><a href="#annotated-cell-6-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Preliminaries</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="4">4</button><span id="annotated-cell-6-5" class="code-annotation-target"><a href="#annotated-cell-6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unfold</span> zeroProfitPricing</span>
+<span id="annotated-cell-6-6"><a href="#annotated-cell-6-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hsV : <span class="dv">0</span> &lt; √V := Real.sqrt_pos.mpr hV</span>
+<span id="annotated-cell-6-7"><a href="#annotated-cell-6-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">have</span> hsq : √V ^ <span class="dv">2</span> = V := Real.sq_sqrt hV.le</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="5">5</button><span id="annotated-cell-6-8" class="code-annotation-target"><a href="#annotated-cell-6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">constructor</span></span>
+<span id="annotated-cell-6-9"><a href="#annotated-cell-6-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- (⇒) The conditions imply Kyle's values</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="6">6</button><span id="annotated-cell-6-10" class="code-annotation-target"><a href="#annotated-cell-6-10" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">rintro</span> ⟨⟨hlam, hb⟩, hl⟩</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="7">7</button><span id="annotated-cell-6-11" class="code-annotation-target"><a href="#annotated-cell-6-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hβ : <span class="dv">0</span> &lt; β := <span class="kw">by</span> <span class="fu">rw</span> [hb]; <span class="fu">positivity</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="8">8</button><span id="annotated-cell-6-12" class="code-annotation-target"><a href="#annotated-cell-6-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hl' : lam = <span class="dv">1</span> / (<span class="dv">2</span> * β) := <span class="kw">by</span></span>
+<span id="annotated-cell-6-13"><a href="#annotated-cell-6-13" aria-hidden="true" tabindex="-1"></a>      <span class="fu">rw</span> [hb]; <span class="fu">field_simp</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="9">9</button><span id="annotated-cell-6-14" class="code-annotation-target"><a href="#annotated-cell-6-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hl'] <span class="kw">at</span> hl</span>
+<span id="annotated-cell-6-15"><a href="#annotated-cell-6-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">field_simp</span> <span class="kw">at</span> hl</span>
+<span id="annotated-cell-6-16"><a href="#annotated-cell-6-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- hl now says β² V + σ² = 2 β² V, which gives (β √V)² = σ²</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="10">10</button><span id="annotated-cell-6-17" class="code-annotation-target"><a href="#annotated-cell-6-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hb2 : (β * √V) ^ <span class="dv">2</span> = σ ^ <span class="dv">2</span> := <span class="kw">by</span> <span class="fu">nlinarith</span> [hsq]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="11">11</button><span id="annotated-cell-6-18" class="code-annotation-target"><a href="#annotated-cell-6-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hbs : β * √V = σ := <span class="kw">by</span></span>
+<span id="annotated-cell-6-19"><a href="#annotated-cell-6-19" aria-hidden="true" tabindex="-1"></a>      <span class="kw">have</span> h1 : <span class="dv">0</span> &lt; β * √V := mul_pos hβ hsV</span>
+<span id="annotated-cell-6-20"><a href="#annotated-cell-6-20" aria-hidden="true" tabindex="-1"></a>      <span class="fu">nlinarith</span> [sq_nonneg (β * √V - σ), sq_nonneg (β * √V + σ)]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="12">12</button><span id="annotated-cell-6-21" class="code-annotation-target"><a href="#annotated-cell-6-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">have</span> hβ' : β = σ / √V := <span class="kw">by</span> <span class="fu">field_simp</span>; <span class="fu">linarith</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="13">13</button><span id="annotated-cell-6-22" class="code-annotation-target"><a href="#annotated-cell-6-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">refine</span> ⟨hβ', ?_⟩</span>
+<span id="annotated-cell-6-23"><a href="#annotated-cell-6-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rw</span> [hl', hβ']</span>
+<span id="annotated-cell-6-24"><a href="#annotated-cell-6-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">field_simp</span></span>
+<span id="annotated-cell-6-25"><a href="#annotated-cell-6-25" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- (⇐) Kyle's values satisfy the conditions</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="14">14</button><span id="annotated-cell-6-26" class="code-annotation-target"><a href="#annotated-cell-6-26" aria-hidden="true" tabindex="-1"></a>  · <span class="fu">rintro</span> ⟨hb, hl⟩</span>
+<span id="annotated-cell-6-27"><a href="#annotated-cell-6-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">refine</span> ⟨⟨?_, ?_⟩, ?_⟩</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="15">15</button><span id="annotated-cell-6-28" class="code-annotation-target"><a href="#annotated-cell-6-28" aria-hidden="true" tabindex="-1"></a>    · <span class="fu">rw</span> [hl]; <span class="fu">positivity</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="16">16</button><span id="annotated-cell-6-29" class="code-annotation-target"><a href="#annotated-cell-6-29" aria-hidden="true" tabindex="-1"></a>    · <span class="fu">rw</span> [hb, hl]; <span class="fu">field_simp</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-6" data-target-annotation="17">17</button><span id="annotated-cell-6-30" class="code-annotation-target"><a href="#annotated-cell-6-30" aria-hidden="true" tabindex="-1"></a>    · <span class="fu">rw</span> [hl, hb]</span>
+<span id="annotated-cell-6-31"><a href="#annotated-cell-6-31" aria-hidden="true" tabindex="-1"></a>      <span class="fu">field_simp</span></span>
+<span id="annotated-cell-6-32"><a href="#annotated-cell-6-32" aria-hidden="true" tabindex="-1"></a>      <span class="fu">rw</span> [hsq]</span>
+<span id="annotated-cell-6-33"><a href="#annotated-cell-6-33" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ring</span></span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-6" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="1" data-code-annotation="1">The hypotheses: the prior variance <code>V</code> and the noise volatility <code>σ</code> are strictly positive.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="2" data-code-annotation="2">The left-hand side is the equilibrium: the insider’s condition <em>and</em> the market maker’s condition both hold.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="3" data-code-annotation="3">The right-hand side is Kyle’s closed-form solution. <code>√</code> is Mathlib’s square root.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="5,6,7" data-code-annotation="4"><code>unfold</code> replaces <code>zeroProfitPricing</code> with its definition. The two <code>have</code> lines record that <span class="math inline">\sqrt{V} &gt; 0</span> and <span class="math inline">(\sqrt{V})^2 = V</span>, which both follow from <span class="math inline">V &gt; 0</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="8" data-code-annotation="5"><code>constructor</code> splits the “if and only if” into its two directions.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="10" data-code-annotation="6">Assume the left-hand side and split it in three: <code>hlam</code> is <span class="math inline">\lambda &gt; 0</span>, <code>hb</code> is <span class="math inline">\beta = 1/(2\lambda)</span>, and <code>hl</code> is the market maker’s condition. What is left to prove is the right-hand side.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="11" data-code-annotation="7"><span class="math inline">\beta</span> is positive, because <span class="math inline">\lambda</span> is.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="12,13" data-code-annotation="8">An intermediate result, <span class="math inline">\lambda = 1/(2\beta)</span>. <code>rw [hb]</code> substitutes the formula for <span class="math inline">\beta</span>, and <code>field_simp</code> simplifies the fractions. The <code>;</code> separates two tactics on the same line.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="9">9</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="14,15" data-code-annotation="9">Substitute <span class="math inline">\lambda = 1/(2\beta)</span> in the market maker’s condition, then clear the denominators.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="10">10</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="17" data-code-annotation="10"><code>nlinarith</code> gets <span class="math inline">(\beta\sqrt{V})^2 = \sigma^2</span> from <code>hl</code>, with the hint that <span class="math inline">(\sqrt{V})^2 = V</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="11">11</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="18,19,20" data-code-annotation="11">Take the square root. Since <span class="math inline">\beta\sqrt{V}</span> (shown in <code>h1</code>) and <span class="math inline">\sigma</span> are both positive, equal squares imply equal numbers. The terms in brackets are hints for <code>nlinarith</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="12">12</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="21" data-code-annotation="12">Divide by <span class="math inline">\sqrt{V}</span> to get the first of Kyle’s values, <span class="math inline">\beta = \sigma/\sqrt{V}</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="13">13</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="22,23,24" data-code-annotation="13">The goal has two parts joined by “and”. <code>refine ⟨hβ', ?_⟩</code> proves the first part with <code>hβ'</code>, and <code>?_</code> leaves the second part, <span class="math inline">\lambda = \sqrt{V}/(2\sigma)</span>, for the next two lines: substitute and simplify.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="14">14</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="26,27" data-code-annotation="14">The other direction. This time we assume Kyle’s values, and <code>refine</code> splits the goal into three parts, each with its own <code>·</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="15">15</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="28" data-code-annotation="15"><span class="math inline">\lambda</span> is positive.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="16">16</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="29" data-code-annotation="16">The first-order condition: substitute Kyle’s values and simplify.</span>
+</dd>
+<dt data-target-cell="annotated-cell-6" data-target-annotation="17">17</dt>
+<dd>
+<span data-code-cell="annotated-cell-6" data-code-lines="30,31,32,33" data-code-annotation="17">The market maker’s condition: substitute, simplify, replace <span class="math inline">(\sqrt{V})^2</span> with <span class="math inline">V</span>, and let <code>ring</code> check what is left, <span class="math inline">V + V = 2V</span>.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the fixed point
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Statement.</strong> For <span class="math inline">\Sigma_0, \sigma_u &gt; 0</span>,</p>
+<p><span class="math display">
+\begin{aligned}
+&amp; \lambda &gt; 0, \;\; \beta = \frac{1}{2\lambda} \;\text{ and }\; \lambda = \frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2} \\
+\iff\; &amp; \beta = \frac{\sigma_u}{\sqrt{\Sigma_0}} \;\text{ and }\; \lambda = \frac{\sqrt{\Sigma_0}}{2\sigma_u}.
+\end{aligned}
+</span></p>
+<p><strong>Proof (<span class="math inline">\Rightarrow</span>).</strong> The insider’s condition gives <span class="math inline">\beta &gt; 0</span> and <span class="math inline">\lambda = \frac{1}{2\beta}</span>. Substituting into the market maker’s condition,</p>
+<p><span class="math display">
+\begin{aligned}
+\frac{1}{2\beta} &amp;= \frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2} \\
+\beta^2\Sigma_0 + \sigma_u^2 &amp;= 2\beta^2\Sigma_0 \\
+\beta^2\Sigma_0 &amp;= \sigma_u^2.
+\end{aligned}
+</span></p>
+<p>Since <span class="math inline">\beta</span>, <span class="math inline">\sqrt{\Sigma_0}</span>, and <span class="math inline">\sigma_u</span> are all positive, we can take the positive square root, <span class="math inline">\beta\sqrt{\Sigma_0} = \sigma_u</span>, so</p>
+<p><span class="math display">
+\beta = \frac{\sigma_u}{\sqrt{\Sigma_0}}, \qquad \lambda = \frac{1}{2\beta} = \frac{\sqrt{\Sigma_0}}{2\sigma_u}.
+</span></p>
+<p><strong>Proof (<span class="math inline">\Leftarrow</span>).</strong> With Kyle’s values, <span class="math inline">\lambda &gt; 0</span> and <span class="math inline">\frac{1}{2\lambda} = \frac{\sigma_u}{\sqrt{\Sigma_0}} = \beta</span>. Moreover, <span class="math inline">\beta\Sigma_0 = \sigma_u\sqrt{\Sigma_0}</span> and <span class="math inline">\beta^2\Sigma_0 = \sigma_u^2</span>, so</p>
+<p><span class="math display">
+\frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2} = \frac{\sigma_u\sqrt{\Sigma_0}}{2\sigma_u^2} = \frac{\sqrt{\Sigma_0}}{2\sigma_u} = \lambda.
+</span></p>
+</div>
+</div>
+</div>
+<p>The “if and only if” gives us both existence (Kyle’s values satisfy the conditions) and uniqueness (among linear equilibria of this form; Kyle also derives the intercepts). The proof is mostly clearing denominators and taking a square root carefully (Lean insists that you justify why <span class="math inline">\beta\sqrt{\Sigma_0} = \sigma_u</span> follows from <span class="math inline">\beta^2\Sigma_0 = \sigma_u^2</span>, which needs <span class="math inline">\beta &gt; 0</span>). The file also checks the algebra of the two corollaries, the posterior variance and the insider’s expected profit, in a few lines each.</p>
+<p>Putting everything together, the end-to-end theorem is:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-7"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="1">1</button><span id="annotated-cell-7-1" class="code-annotation-target"><a href="#annotated-cell-7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">theorem</span> kyle {v u y : Ω → ℝ} {p₀ β lam : ℝ} {V σ : ℝ≥<span class="dv">0</span>}</span>
+<span id="annotated-cell-7-2"><a href="#annotated-cell-7-2" aria-hidden="true" tabindex="-1"></a>    (hvm : Measurable v) (hum : Measurable u)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="2">2</button><span id="annotated-cell-7-3" class="code-annotation-target"><a href="#annotated-cell-7-3" aria-hidden="true" tabindex="-1"></a>    (hv : HasLaw v (gaussianReal p₀ V) P)</span>
+<span id="annotated-cell-7-4"><a href="#annotated-cell-7-4" aria-hidden="true" tabindex="-1"></a>    (hu : HasLaw u (gaussianReal <span class="dv">0</span> (σ ^ <span class="dv">2</span>)) P)</span>
+<span id="annotated-cell-7-5"><a href="#annotated-cell-7-5" aria-hidden="true" tabindex="-1"></a>    (hind : IndepFun v u P) (hV : <span class="dv">0</span> &lt; V) (hσ : <span class="dv">0</span> &lt; σ)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="3">3</button><span id="annotated-cell-7-6" class="code-annotation-target"><a href="#annotated-cell-7-6" aria-hidden="true" tabindex="-1"></a>    (hy : y = <span class="kw">fun</span> ω ↦ β * (v ω - p₀) + u ω) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="4">4</button><span id="annotated-cell-7-7" class="code-annotation-target"><a href="#annotated-cell-7-7" aria-hidden="true" tabindex="-1"></a>    (InsiderOptimal β lam ∧ P[v | info y] =ᵐ[P] <span class="kw">fun</span> ω ↦ p₀ + lam * y ω) ↔</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="5">5</button><span id="annotated-cell-7-8" class="code-annotation-target"><a href="#annotated-cell-7-8" aria-hidden="true" tabindex="-1"></a>      (β = σ / √V ∧ lam = √V / (<span class="dv">2</span> * σ)) := <span class="kw">by</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="6">6</button><span id="annotated-cell-7-9" class="code-annotation-target"><a href="#annotated-cell-7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rw</span> [insider_condition, market_maker_pricing hvm hum hv hu hind hσ hy]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="7">7</button><span id="annotated-cell-7-10" class="code-annotation-target"><a href="#annotated-cell-7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">exact</span> kyle_equilibrium hV hσ</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-7" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="1,2" data-code-annotation="1">The setup is the same as for the market maker: random variables <code>v</code>, <code>u</code>, and <code>y</code>, and the parameters of the model.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="3,4,5" data-code-annotation="2">The assumptions of the model: <span class="math inline">v \sim N(p_0, V)</span> and <span class="math inline">u \sim N(0, \sigma^2)</span> are independent, and both variances are strictly positive.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="6" data-code-annotation="3">The order flow when the insider follows the linear strategy: <span class="math inline">y = \beta(v - p_0) + u</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="7" data-code-annotation="4">The definition of an equilibrium: the insider’s strategy is optimal given <span class="math inline">\lambda</span>, <em>and</em> the price <span class="math inline">p_0 + \lambda y</span> is equal to <span class="math inline">E[v \mid y]</span> given <span class="math inline">\beta</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="8" data-code-annotation="5">The conclusion: this is an equilibrium if and only if <span class="math inline">\beta</span> and <span class="math inline">\lambda</span> take Kyle’s values.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="9" data-code-annotation="6">Replace the two equilibrium conditions with the formulas from steps 1 and 2. In Lean, theorems behave like functions: we give <code>market_maker_pricing</code> proofs of its hypotheses and it gives us back a proof of its conclusion.</span>
+</dd>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="10" data-code-annotation="7">What is left is exactly the fixed point from step 3.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: the end-to-end theorem
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Statement.</strong> Let <span class="math inline">v \sim N(p_0, \Sigma_0)</span> and <span class="math inline">u \sim N(0, \sigma_u^2)</span> be independent, with <span class="math inline">\Sigma_0, \sigma_u &gt; 0</span>, and let <span class="math inline">y = \beta(v - p_0) + u</span>. Then the following are equivalent:</p>
+<ol type="1">
+<li>The strategy <span class="math inline">x = \beta(v - p_0)</span> maximizes the insider’s expected profit given <span class="math inline">\lambda</span>, and <span class="math inline">p_0 + \lambda y = E[v \mid y]</span>.</li>
+<li><span class="math inline">\beta = \dfrac{\sigma_u}{\sqrt{\Sigma_0}}</span> and <span class="math inline">\lambda = \dfrac{\sqrt{\Sigma_0}}{2\sigma_u}</span>.</li>
+</ol>
+<p><strong>Proof.</strong> By step 1, the strategy is optimal if and only if <span class="math inline">\lambda &gt; 0</span> and <span class="math inline">\beta = \frac{1}{2\lambda}</span>. By step 2, the price is equal to <span class="math inline">E[v \mid y]</span> if and only if <span class="math inline">\lambda = \frac{\beta\Sigma_0}{\beta^2\Sigma_0 + \sigma_u^2}</span>. By step 3, these conditions hold together if and only if <span class="math inline">\beta</span> and <span class="math inline">\lambda</span> take Kyle’s values.</p>
+</div>
+</div>
+</div>
+<p>Read this statement carefully, because it defines what is being verified and the underlying assumptions. Everything before the final <code>:=</code> is what you have to trust: the distributions, the order flow, and the definition of an equilibrium. Everything after it is checked by Lean, all the way down to the axioms. And notice what we did <em>not</em> have to assume: <span class="math inline">\lambda &gt; 0</span> and <span class="math inline">\beta &gt; 0</span> come out of the proof.</p>
+</section>
+<section id="did-it-work" class="level3">
+<h3 class="anchored" data-anchor-id="did-it-work">Did it work?</h3>
+<p>Yes. The file compiles against Mathlib, with no <code>sorry</code> (Lean’s placeholder for “I’ll prove this later”), and <code>#print axioms Kyle.kyle</code> confirms that the proof relies only on Lean’s three standard axioms.</p>
+<p>What does a failure look like? Here is what happens if I claim that the posterior variance is <span class="math inline">\Sigma_0/3</span> instead of <span class="math inline">\Sigma_0/2</span>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-8"><pre class="sourceCode lean code-annotation-code code-with-copy code-annotated"><code class="sourceCode lean"><button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="1">1</button><span id="annotated-cell-8-1" class="code-annotation-target"><a href="#annotated-cell-8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">example</span> {V σ : ℝ} (hV : <span class="dv">0</span> &lt; V) (hσ : <span class="dv">0</span> &lt; σ) :</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="2">2</button><span id="annotated-cell-8-2" class="code-annotation-target"><a href="#annotated-cell-8-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> β := σ / √V</span>
+<span id="annotated-cell-8-3"><a href="#annotated-cell-8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> lam := √V / (<span class="dv">2</span> * σ)</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="3">3</button><span id="annotated-cell-8-4" class="code-annotation-target"><a href="#annotated-cell-8-4" aria-hidden="true" tabindex="-1"></a>    V - lam * β * V = V / <span class="dv">3</span> := <span class="kw">by</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="4">4</button><span id="annotated-cell-8-5" class="code-annotation-target"><a href="#annotated-cell-8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">intro</span> β lam</span>
+<span id="annotated-cell-8-6"><a href="#annotated-cell-8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">simp</span> <span class="kw">only</span> [β, lam]</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="5">5</button><span id="annotated-cell-8-7" class="code-annotation-target"><a href="#annotated-cell-8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">field_simp</span></span>
+<span id="annotated-cell-8-8"><a href="#annotated-cell-8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ring</span></span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-8" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-8" data-code-lines="1" data-code-annotation="1"><code>example</code> is a theorem without a name, handy for quick checks.</span>
+</dd>
+<dt data-target-cell="annotated-cell-8" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-8" data-code-lines="2,3" data-code-annotation="2"><code>let</code> defines local shorthands for Kyle’s <span class="math inline">\beta</span> and <span class="math inline">\lambda</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-8" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-8" data-code-lines="4" data-code-annotation="3">The (false) claim: the posterior variance is <span class="math inline">\Sigma_0/3</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-8" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-8" data-code-lines="5,6" data-code-annotation="4"><code>intro</code> brings the two shorthands into the proof, and <code>simp only</code> replaces them with their definitions.</span>
+</dd>
+<dt data-target-cell="annotated-cell-8" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-8" data-code-lines="7,8" data-code-annotation="5">The same tactics as in step 1: clear the denominators, then check the polynomial identity. This time <code>ring</code> cannot close the goal.</span>
+</dd>
+</dl>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: where the false claim breaks
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>(False) claim.</strong> With <span class="math inline">\beta = \frac{\sigma_u}{\sqrt{\Sigma_0}}</span> and <span class="math inline">\lambda = \frac{\sqrt{\Sigma_0}}{2\sigma_u}</span>, the posterior variance is <span class="math inline">\Sigma_0 - \lambda\beta\Sigma_0 = \frac{\Sigma_0}{3}</span>.</p>
+<p><strong>Where it breaks.</strong> The product of the two coefficients is</p>
+<p><span class="math display">
+\lambda\beta = \frac{\sqrt{\Sigma_0}}{2\sigma_u} \cdot \frac{\sigma_u}{\sqrt{\Sigma_0}} = \frac{1}{2},
+</span></p>
+<p>so the left-hand side is <span class="math inline">\Sigma_0 - \frac{1}{2}\Sigma_0 = \frac{\Sigma_0}{2}</span>, and the claim reduces to</p>
+<p><span class="math display">
+\frac{\Sigma_0}{2} = \frac{\Sigma_0}{3} \iff 3 = 2,
+</span></p>
+<p>since <span class="math inline">\Sigma_0 &gt; 0</span>.</p>
+</div>
+</div>
+</div>
+<p>Lean refuses, and after simplifying, it shows me exactly what is left to prove (I trimmed the output; <code>⊢</code> marks the goal that remains):</p>
+<pre><code>error: unsolved goals
+⊢ 3 = 2</code></pre>
+<p>Three more observations about the process. First, the algebraic part compiled on the first attempt. The probability part did not: the agent called a lemma, <code>covariance_fun_add_right</code>, that does not exist in Mathlib. That is a hallucination, the same kind that could slip into LLM-generated <span class="math inline">\LaTeX</span>, except that here Lean flagged it immediately and the agent fixed it in one iteration. This is the whole point. Second, the first version, including setting up the project, took well under an hour.</p>
+<p>Third, and most importantly, that first version was not the theorem I wanted. It compiled, with no <code>sorry</code>, but it <em>assumed</em> the insider’s condition and the slope of the price instead of deriving them, and Claude’s draft claimed that proving the Gaussian step would be a real project. When I asked two other models (Fable 5.2 and GPT-6.2 Astra) to review the draft, both pointed out that the theorem did not say what the text claimed, and one noticed that Mathlib already had the pieces for the Gaussian step. The complete proof above came out of that review. Lean could not have caught this: the first proof was a correct proof, just not of the right statement.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Running it yourself
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>You need <a href="https://github.com/leanprover/elan"><code>elan</code></a>, the Lean version manager (the <a href="https://lean-lang.org/install/">Lean install guide</a> also sets up the VS Code extension, which shows the proof state as you move through a proof). Then, from the folder with the four files above (the <code>kyle-lean</code> folder if you used the zip file):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-10"><pre class="sourceCode bash code-annotation-code code-with-copy code-annotated"><code class="sourceCode bash"><button class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="1">1</button><span id="annotated-cell-10-1" class="code-annotation-target"><a href="#annotated-cell-10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">lake</span> exe cache get</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="2">2</button><span id="annotated-cell-10-2" class="code-annotation-target"><a href="#annotated-cell-10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">lake</span> build</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-10" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="1" data-code-annotation="1">Downloads a precompiled copy of Mathlib (it takes several GB of disk space).</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="2" data-code-annotation="2">Builds the project, which means checking every proof. If it finishes without errors (or warnings about <code>sorry</code>), every theorem in the file is proved.</span>
+</dd>
+</dl>
+<p>Always fetch the Mathlib cache first. Building Mathlib from source takes hours.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="the-limits-what-mathlib-does-not-yet-know" class="level2">
+<h2 class="anchored" data-anchor-id="the-limits-what-mathlib-does-not-yet-know">The limits: what Mathlib does not (yet) know</h2>
+<p>The Kyle example also shows the main limitation of Lean for finance today. The Gaussian conditioning formula from step 2 is core to much of market microstructure, to Kalman filtering, and to most noisy rational expectations models. It is in every graduate textbook. I could not find it in Mathlib.<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a> In this case, all the pieces were there and connecting them took about 40 lines. But proving textbook results before you can get to your own is not how most of us work, and the gap is often much larger.</p>
+<p>That is a recurring theme. Mathlib was built by mathematicians, and its coverage follows what pure mathematicians care about. Some primitives that financial economists use every day are missing or only partially there:</p>
+<ul>
+<li><strong>Stochastic calculus.</strong> As of the release I used, Mathlib has martingales, stopping times, and (very recently) a definition of Brownian motion. <span class="citation" data-cites="degenne2025formalizationbrownianmotionlean">Degenne et al. (<a href="#ref-degenne2025formalizationbrownianmotionlean" role="doc-biblioref">2025</a>)</span> construct Brownian motion in a <a href="https://github.com/RemyDegenne/brownian-motion">separate project</a> that is being moved into Mathlib over time, and work on the stochastic integral and Itô’s lemma is in progress there. For now, Itô’s lemma, Girsanov’s theorem, and stochastic differential equations are not in Mathlib, which puts most of continuous-time asset pricing out of reach if you rely on Mathlib alone, including Black-Scholes and the continuous-time version of Kyle’s model.</li>
+<li><strong>The linear-Gaussian toolbox.</strong> The scalar case is short, as we just saw, but I could not find the multivariate version or the Kalman filter.</li>
+<li><strong>Dynamic programming and optimal control.</strong> HJB equations, verification theorems, and optimal stopping. In my AGI paper, the <a href="https://github.com/fintech-research/ai-lab-investment/tree/main/lean">Lean package</a> checks the closed forms and the algebra, but the derivation of the HJB equation and the optimal-stopping verification theorem are explicitly out of scope.</li>
+<li><strong>Econometric asymptotics.</strong> The central limit theorem is there (in dimension 1), but the machinery econometricians use on top of it (delta method, M-estimation, GMM, HAC estimators) is not.</li>
+<li><strong>Numerics.</strong> Lean is not built for numerical work. It can certify a bound on a number, but if your result comes from a numerical solver, Lean will not check it for you without a verified solver or a certificate it can check.</li>
+</ul>
+<p>There is some movement on the finance side. Isabelle has had a formalization of <a href="https://www.isa-afp.org/entries/DiscretePricing.html">discrete-time option pricing</a> since 2018, and, in 2026, an independent researcher posted Lean formalizations of the <a href="https://arxiv.org/abs/2606.28990">fundamental theorem of asset pricing in finite markets</a>, <a href="https://arxiv.org/abs/2606.15089">Itô’s formula</a>, and a large finance library that includes Black-Scholes replication <span class="citation" data-cites="coelho2026formallyverifiedlibrarymathematical">(<a href="#ref-coelho2026formallyverifiedlibrarymathematical" role="doc-biblioref">Coelho 2026</a>)</span>. These are interesting, but they live outside Mathlib, so building on them means trusting definitions that are not widely accepted yet. And remember: Lean guarantees the proofs, not the definitions.</p>
+<p>Beyond missing primitives, there are a few more general limitations to keep in mind:</p>
+<ul>
+<li><strong>The statement problem.</strong> As discussed above, Lean checks the proof, not the statement. A hypothesis that assumes away the hard part is harmless when you know it is there, but an AI that quietly adds one will produce a “verified” result that does not mean what you think it means, as my first version shows. Reading the statements and the hypotheses is still your job.</li>
+<li><strong>Your model is still a model.</strong> Lean can verify that the equilibrium follows from the assumptions. It cannot tell you whether the assumptions describe any real market.</li>
+<li><strong>Friction.</strong> Mathlib changes quickly, and lemmas are renamed or reorganized from one release to the next, so proofs need maintenance. Pin your Mathlib version like you would any other library.</li>
+</ul>
+</section>
+<section id="closing-thoughts" class="level2">
+<h2 class="anchored" data-anchor-id="closing-thoughts">Closing thoughts</h2>
+<p>What strikes me most about the past two years is how quickly formalizing math went from a niche hobby of a few mathematicians and computer scientists to the backbone of AI-for-math. The reason is simple: as AI makes proofs cheap, the bottleneck becomes checking them, and Lean turns checking into compilation.</p>
+<p>Finance theory is not there yet. The missing primitives are a real limitation, and for anything involving continuous time, you will either assume the key step or spend a long time formalizing it. But the algebra, the first-order conditions, the fixed points, the comparative statics, and even a complete one-period Kyle model are already within reach today, at a cost of minutes or hours, not weeks. For any new derivation, especially one written with the help of an AI, I think asking for a Lean proof should become the default.</p>
+<p>And if you are looking for a high-impact project, adding the linear-Gaussian toolbox to Mathlib, or contributing to the stochastic calculus effort, would unlock a lot of finance theory for everyone.</p>
+</section>
+<section id="resources" class="level2">
+<h2 class="anchored" data-anchor-id="resources">Resources</h2>
+<ul>
+<li><a href="https://lean-lang.org">Lean</a> and the <a href="https://lean-lang.org/install/">Lean install guide</a></li>
+<li><a href="https://github.com/leanprover-community/mathlib4">Mathlib</a> and its <a href="https://leanprover-community.github.io/mathlib4_docs/">documentation</a></li>
+<li><a href="https://leanprover-community.github.io/mathematics_in_lean/">Mathematics in Lean</a>, the standard tutorial</li>
+<li><a href="https://leanprover.zulipchat.com">The Lean Zulip</a>, where the community lives</li>
+<li><a href="kyle-lean/Kyle.lean">The Kyle (1985) Lean files</a> from this post, also available as a <a href="kyle-lean.zip">zip file</a></li>
+<li><a href="https://github.com/fintech-research/ai-lab-investment/tree/main/lean">The Lean package for my AGI investment paper</a></li>
+<li><a href="https://github.com/RemyDegenne/brownian-motion">Brownian motion and stochastic calculus in Lean</a> (Degenne et al.)</li>
+<li><a href="https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erd%C5%91s-problems">Terence Tao’s list of AI contributions to Erdős problems</a></li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-coelho2026formallyverifiedlibrarymathematical" class="csl-entry" role="listitem">
+Coelho, Raphael. 2026. <em>A Formally Verified Library of Mathematical Finance in Lean 4</em>. <a href="https://arxiv.org/abs/2606.01356">https://arxiv.org/abs/2606.01356</a>.
+</div>
+<div id="ref-degenne2025formalizationbrownianmotionlean" class="csl-entry" role="listitem">
+Degenne, Rémy, David Ledvinka, Etienne Marion, and Peter Pfaffelhuber. 2025. <em>Formalization of Brownian Motion in Lean</em>. <a href="https://arxiv.org/abs/2511.20118">https://arxiv.org/abs/2511.20118</a>.
+</div>
+<div id="ref-kyle1985continuous" class="csl-entry" role="listitem">
+Kyle, Albert S. 1985. <span>“Continuous Auctions and Insider Trading.”</span> <em>Econometrica: Journal of the Econometric Society</em> 53 (6): 1315–35. <a href="https://doi.org/10.2307/1913210">https://doi.org/10.2307/1913210</a>.
+</div>
+</div>
+
+
+</section>
+
+
+<div id="quarto-appendix" class="default"><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+
+<ol>
+<li id="fn1"><p>Buzzard’s point is that the formalization tells us essentially nothing new about the mathematics, but it is a huge step for autoformalization. I think that is exactly the right way to read it.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>Lean reserves <code>λ</code> (for anonymous functions) and <code>Σ</code> (for dependent pairs), so the code uses <code>lam</code> for <span class="math inline">\lambda</span>, <code>V</code> for <span class="math inline">\Sigma_0</span>, and <code>σ</code> for <span class="math inline">\sigma_u</span>.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>Claude checked the Mathlib release I used (v4.31.0, from June 2026) and searched the community Zulip. Mathlib has Gaussian distributions (including multivariate ones), conditional expectation, and covariance, but I could not find the theorem that connects them. If I missed it, please let me know!<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div><a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></div></div></section></div></main> <!-- /main -->
+<script>
+// Home page: drop categories with fewer than MIN_POSTS posts from the
+// category list in the margin. The chips on each post are left alone, so a
+// rare category can still be reached from a post that carries it.
+(function () {
+  const MIN_POSTS = 3;
+  document.querySelectorAll(".quarto-listing-category .category").forEach(function (el) {
+    if (!el.dataset.category) return; // "All"
+    const count = el.querySelector(".quarto-category-count");
+    const n = count ? parseInt(count.textContent.replace(/\D/g, ""), 10) : NaN;
+    if (n < MIN_POSTS) el.remove();
+  });
+})();
+
+// Home page: clicking the lit word of the headline decodes it from random
+// glyphs, letters locking in left to right (same effect as on
+// vincentgregoire.com). Nothing plays on load or on hover, and nothing at all
+// under prefers-reduced-motion. Screen readers always get the real word.
+(function () {
+  const GLYPHS = "01<>/\\[]{}#$%&*+=?XZ";
+  const DURATION = 900;
+  document.querySelectorAll(".home .hero-neon").forEach(function (el) {
+    const text = el.textContent;
+    const real = document.createElement("span");
+    real.className = "visually-hidden";
+    real.textContent = text;
+    const shown = document.createElement("span");
+    shown.setAttribute("aria-hidden", "true");
+    shown.textContent = text;
+    el.replaceChildren(real, shown);
+
+    let frame = 0;
+    el.addEventListener("click", function () {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      cancelAnimationFrame(frame);
+      // "Finance" shares the line, so hold the word's width while the glyphs
+      // (which are not all as wide as the letters) cycle through.
+      el.style.width = "";
+      el.style.width = el.getBoundingClientRect().width + "px";
+      const begin = performance.now();
+      const step = function (now) {
+        const progress = Math.min(1, (now - begin) / DURATION);
+        const locked = Math.floor(progress * text.length);
+        let next = text.slice(0, locked);
+        for (let i = locked; i < text.length; i++) {
+          next += text[i] === " " ? " " : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+        shown.textContent = next;
+        if (progress < 1) frame = requestAnimationFrame(step);
+        else el.style.width = "";
+      };
+      frame = requestAnimationFrame(step);
+    });
+  });
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/vincent\.codes\.finance");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        const annoteTargets = window.document.querySelectorAll('.code-annotation-anchor');
+        for (let i=0; i<annoteTargets.length; i++) {
+          const annoteTarget = annoteTargets[i];
+          const targetCell = annoteTarget.getAttribute("data-target-cell");
+          const targetAnnotation = annoteTarget.getAttribute("data-target-annotation");
+          const contentFn = () => {
+            const content = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+            if (content) {
+              const tipContent = content.cloneNode(true);
+              tipContent.classList.add("code-annotation-tip-content");
+              return tipContent.outerHTML;
+            }
+          }
+          const config = {
+            allowHTML: true,
+            content: contentFn,
+            onShow: (instance) => {
+              selectCodeLines(instance.reference);
+              instance.reference.classList.add('code-annotation-active');
+              window.tippy.hideAll();
+            },
+            onHide: (instance) => {
+              unselectCodeLines();
+              instance.reference.classList.remove('code-annotation-active');
+            },
+            maxWidth: 300,
+            delay: [50, 0],
+            duration: [200, 0],
+            offset: [5, 10],
+            arrow: true,
+            appendTo: function(el) {
+              return el.parentElement.parentElement.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'quarto',
+            placement: 'right',
+            plugins: [hideOnEscAndFocusOut],
+            popperOptions: {
+              modifiers: [
+              {
+                name: 'flip',
+                options: {
+                  flipVariations: false, // true by default
+                  allowedAutoPlacements: ['right'],
+                  fallbackPlacements: ['right', 'top', 'top-start', 'top-end', 'bottom', 'bottom-start', 'bottom-end', 'left'],
+                },
+              },
+              {
+                name: 'preventOverflow',
+                options: {
+                  mainAxis: false,
+                  altAxis: false
+                }
+              }
+              ]        
+            }      
+          };
+          window.tippy(annoteTarget, config); 
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Copyright 2026, Vincent Grégoire</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

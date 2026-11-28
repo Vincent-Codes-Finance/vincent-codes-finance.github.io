@@ -789,6 +789,76 @@ pre:not(.sourceCode) {
   color: var(--ink-dim);
 }
 
+/* Syntax highlighting: Pandoc token classes mapped onto the palette.
+   Prefixed with div.sourceCode so they outrank Quarto's highlight theme
+   (code span.xx) in both modes. Yellow stays out: it is never a text colour. */
+div.sourceCode code.sourceCode span {
+  color: var(--ink);
+}
+
+div.sourceCode code.sourceCode span.kw,
+div.sourceCode code.sourceCode span.cf,
+div.sourceCode code.sourceCode span.im,
+div.sourceCode code.sourceCode span.pp {
+  color: var(--neon-pink);
+  font-weight: 600;
+}
+
+div.sourceCode code.sourceCode span.fu,
+div.sourceCode code.sourceCode span.bu,
+div.sourceCode code.sourceCode span.ex,
+div.sourceCode code.sourceCode span.at {
+  color: var(--neon-cyan);
+  font-weight: normal;
+}
+
+div.sourceCode code.sourceCode span.st,
+div.sourceCode code.sourceCode span.ch,
+div.sourceCode code.sourceCode span.vs,
+div.sourceCode code.sourceCode span.ss,
+div.sourceCode code.sourceCode span.sc {
+  color: var(--neon-green);
+}
+
+div.sourceCode code.sourceCode span.dv,
+div.sourceCode code.sourceCode span.bn,
+div.sourceCode code.sourceCode span.fl,
+div.sourceCode code.sourceCode span.cn,
+div.sourceCode code.sourceCode span.dt {
+  color: var(--neon-violet);
+}
+
+div.sourceCode code.sourceCode span.co,
+div.sourceCode code.sourceCode span.do,
+div.sourceCode code.sourceCode span.an,
+div.sourceCode code.sourceCode span.cv,
+div.sourceCode code.sourceCode span.in {
+  color: var(--ink-dim);
+  font-style: italic;
+}
+
+div.sourceCode code.sourceCode span.al,
+div.sourceCode code.sourceCode span.er,
+div.sourceCode code.sourceCode span.wa {
+  color: var(--neon-red);
+  font-style: normal;
+  text-decoration: none;
+}
+
+/* Code annotation markers: square like every other surface, cyan outline,
+   solid yellow (with its own ink) when the annotation is active. */
+code.sourceCode .code-annotation-anchor {
+  color: var(--neon-cyan);
+  border: 1px solid var(--neon-cyan);
+  border-radius: 0;
+}
+
+code.sourceCode .code-annotation-anchor.code-annotation-active {
+  color: var(--on-yellow);
+  background-color: var(--neon-yellow);
+  border-color: var(--neon-yellow);
+}
+
 /* Tables */
 main.content table {
   font-variant-numeric: tabular-nums;
@@ -807,6 +877,13 @@ main.content table thead th {
 main.content table td,
 main.content table th {
   border-color: var(--line);
+}
+
+/* Display equations (KaTeX): scroll inside their block on narrow screens */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
 }
 
 /* Callouts */

@@ -1,0 +1,313 @@
+import Mathlib
+
+/-!
+# Kyle (1985): the one-period linear equilibrium
+
+Notation (λ and Σ are reserved symbols in Lean, hence `lam` and `V`):
+* `V  > 0` : prior variance of the asset value `v`
+* `σ  > 0` : standard deviation of noise trading `u`
+* `p₀`     : prior mean of the asset value
+* `β`      : insider's trading intensity, `x = β (v - p₀)`
+* `lam`    : market maker's price impact, `p = p₀ + lam * y`, where `y = x + u`
+-/
+
+namespace Kyle
+
+open Real NNReal MeasureTheory ProbabilityTheory
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+
+/-! ## Step 1: the insider -/
+
+/-- Insider's expected profit from trading `x` when the value is `p₀ + d` and the price
+rule has slope `lam`. -/
+def profit (lam d x : ℝ) : ℝ := (d - lam * x) * x
+
+/-- `profit` is the expectation of `(v - p) x` over noise trading, which has mean zero. The
+insider knows `v = p₀ + d`, and `u` is independent of `v`. -/
+theorem expected_profit {u : Ω → ℝ} (hu : Integrable u P) (hu0 : P[u] = 0)
+    (p₀ lam d x : ℝ) :
+    P[fun ω ↦ ((p₀ + d) - (p₀ + lam * (x + u ω))) * x] = profit lam d x := by
+  have h : (fun ω ↦ ((p₀ + d) - (p₀ + lam * (x + u ω))) * x)
+      = fun ω ↦ (d - lam * x) * x - lam * x * u ω := by
+    funext ω
+    ring
+  rw [h, integral_sub (integrable_const _) (hu.const_mul _), integral_const_mul (lam * x),
+    hu0]
+  simp [profit]
+
+/-- **The insider's best response.** Facing a price impact `lam > 0`, trading
+`x = d / (2 lam)` maximizes expected profit. -/
+theorem insider_best_response {lam : ℝ} (hlam : 0 < lam) (d x : ℝ) :
+    profit lam d x ≤ profit lam d (d / (2 * lam)) := by
+  -- Complete the square
+  have key : profit lam d (d / (2 * lam)) - profit lam d x
+      = lam * (x - d / (2 * lam)) ^ 2 := by
+    unfold profit
+    field_simp
+    ring
+  -- The difference is lam times a square, so it cannot be negative
+  nlinarith [mul_nonneg hlam.le (sq_nonneg (x - d / (2 * lam)))]
+
+/-- The best response is unique. -/
+theorem insider_best_response_unique {lam : ℝ} (hlam : 0 < lam) (d x : ℝ)
+    (hx : profit lam d (d / (2 * lam)) ≤ profit lam d x) : x = d / (2 * lam) := by
+  have key : profit lam d (d / (2 * lam)) - profit lam d x
+      = lam * (x - d / (2 * lam)) ^ 2 := by
+    unfold profit
+    field_simp
+    ring
+  have h0 : lam * (x - d / (2 * lam)) ^ 2 = 0 :=
+    le_antisymm (by linarith) (mul_nonneg hlam.le (sq_nonneg _))
+  have := (mul_eq_zero.mp h0).resolve_left hlam.ne'
+  nlinarith [pow_eq_zero_iff (n := 2) (two_ne_zero) |>.mp this]
+
+/-- The strategy `x = β d` is optimal for the insider, whatever the value surprise `d`. -/
+def InsiderOptimal (β lam : ℝ) : Prop :=
+  ∀ d x, profit lam d x ≤ profit lam d (β * d)
+
+/-- **The insider's condition.** The strategy `x = β d` is optimal if and only if `lam > 0` (the
+second-order condition) and `β = 1 / (2 lam)` (the first-order condition). -/
+theorem insider_condition (β lam : ℝ) :
+    InsiderOptimal β lam ↔ 0 < lam ∧ β = 1 / (2 * lam) := by
+  constructor
+  -- (⇒) Optimality implies the two conditions
+  · intro h
+    have hlam : 0 < lam := by
+      have h0 := h 0 1
+      have h1 := h 1 (β + 1)
+      unfold profit at h0 h1
+      by_contra hneg
+      have hzero : lam = 0 := by linarith
+      rw [hzero] at h1
+      linarith
+    have hβ := insider_best_response_unique hlam 1 (β * 1) (h 1 _)
+    rw [mul_one] at hβ
+    exact ⟨hlam, hβ⟩
+  -- (⇐) The two conditions imply optimality
+  · rintro ⟨hlam, hβ⟩ d x
+    have hd : β * d = d / (2 * lam) := by
+      rw [hβ]
+      ring
+    rw [hd]
+    exact insider_best_response hlam d x
+
+/-! ## Step 2: the market maker -/
+
+/-- Moments of the order flow `y = β (v - p₀) + u` when noise trading `u` is
+independent of the asset value `v`. -/
+theorem orderflow_moments {v u : Ω → ℝ} (hv : MemLp v 2 P) (hu : MemLp u 2 P)
+    (hind : IndepFun v u P) (p₀ β : ℝ) :
+    cov[v, fun ω ↦ β * (v ω - p₀) + u ω; P] = β * Var[v; P] ∧
+    Var[fun ω ↦ β * (v ω - p₀) + u ω; P] = β ^ 2 * Var[v; P] + Var[u; P] := by
+  -- Preliminaries
+  have hd : MemLp (fun ω ↦ β * (v ω - p₀)) 2 P :=
+    (hv.sub (memLp_const p₀)).const_mul β
+  have hcov_vu : cov[v, u; P] = 0 := hind.covariance_eq_zero hv hu
+  have hcov_d : ∀ X : Ω → ℝ, MemLp X 2 P →
+      cov[fun ω ↦ β * (v ω - p₀), X; P] = β * cov[v, X; P] := by
+    intro X hX
+    rw [covariance_const_mul_left,
+      covariance_sub_const_left (hv.integrable one_le_two)]
+  have hy : (fun ω ↦ β * (v ω - p₀) + u ω) = (fun ω ↦ β * (v ω - p₀)) + u := rfl
+  constructor
+  -- Cov(v, y) = β Var(v)
+  · rw [hy, covariance_add_right hv hd hu, covariance_comm, hcov_d v hv,
+      covariance_self hv.aemeasurable, hcov_vu]
+    ring
+  -- Var(y) = β² Var(v) + Var(u)
+  · rw [variance_fun_add hd hu, hcov_d u hu, hcov_vu,
+      ← covariance_self hd.aemeasurable, hcov_d _ hd, covariance_comm,
+      hcov_d v hv, covariance_self hv.aemeasurable]
+    ring
+
+/-- The information revealed by observing `y`: the σ-algebra generated by `y`. -/
+abbrev info (y : Ω → ℝ) : MeasurableSpace Ω :=
+  MeasurableSpace.comap y inferInstance
+
+/-- **Gaussian conditioning.** If `(v, y)` is jointly Gaussian and `y` is not constant, then
+`E[v | y] = E[v] + Cov(v, y) / Var(y) (y - E[y])` almost surely. -/
+theorem gaussian_conditioning {v y : Ω → ℝ} (hvm : Measurable v)
+    (hym : Measurable y) (hG : HasGaussianLaw (fun ω ↦ (v ω, y ω)) P)
+    (hy : Var[y; P] ≠ 0) :
+    P[v | info y] =ᵐ[P]
+      fun ω ↦ P[v] + cov[v, y; P] / Var[y; P] * (y ω - P[y]) := by
+  -- Define the regression residual R = v - k y
+  set k := cov[v, y; P] / Var[y; P] with hk
+  set R : Ω → ℝ := fun ω ↦ v ω - k * y ω with hR
+  have hv2 : MemLp v 2 P := hG.fst.memLp_two
+  have hky2 : MemLp (fun ω ↦ k * y ω) 2 P := hG.snd.memLp_two.const_mul k
+  have hvi : Integrable v P := hv2.integrable one_le_two
+  have hkyi : Integrable (fun ω ↦ k * y ω) P := hky2.integrable one_le_two
+  have hRi : Integrable R P := hvi.sub hkyi
+  -- R and y are jointly Gaussian and uncorrelated, so they are independent
+  have hRy : HasGaussianLaw (fun ω ↦ (R ω, y ω)) P := by
+    let L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+      (ContinuousLinearMap.fst ℝ ℝ ℝ - k • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
+        (ContinuousLinearMap.snd ℝ ℝ ℝ)
+    simpa [L, hR, Function.comp_def] using hG.map L
+  have hcov : cov[R, y; P] = 0 := by
+    have h : cov[R, y; P] = cov[v, y; P] - cov[fun ω ↦ k * y ω, y; P] :=
+      covariance_sub_left hv2 hky2 hG.snd.memLp_two
+    rw [h, covariance_const_mul_left, covariance_self hym.aemeasurable, hk]
+    field_simp
+    ring
+  have hind : IndepFun R y P := hRy.indepFun_of_covariance_eq_zero hcov
+  -- So E[R | y] = E[R], and E[k y | y] = k y
+  have hER : P[R | info y] =ᵐ[P] fun _ ↦ P[R] :=
+    condExp_indep_eq (hvm.sub (hym.const_mul k)).comap_le hym.comap_le
+      (comap_measurable R).stronglyMeasurable hind
+  have hEy : P[fun ω ↦ k * y ω | info y] = fun ω ↦ k * y ω :=
+    condExp_of_stronglyMeasurable hym.comap_le
+      ((comap_measurable y).const_mul k).stronglyMeasurable hkyi
+  -- Add the two pieces: v = R + k y
+  have hadd := condExp_add hRi hkyi (info y)
+  have hsum : v = R + fun ω ↦ k * y ω := by funext ω; simp [hR]
+  have hmean : P[R] = P[v] - k * P[y] := by
+    rw [hR, integral_sub hvi hkyi, integral_const_mul]
+  rw [← hsum, hEy] at hadd
+  filter_upwards [hadd, hER] with ω h1 h2
+  rw [h1, Pi.add_apply, h2, hmean]
+  ring
+
+/-- **The market maker's condition**, as a formula for the price impact `lam`. -/
+def zeroProfitPricing (V σ β lam : ℝ) : Prop := lam = β * V / (β ^ 2 * V + σ ^ 2)
+
+/-- **The market maker's pricing rule.** When `v ~ N(p₀, V)` and `u ~ N(0, σ²)` are independent,
+the price `p₀ + lam * y` equals `E[v | y]` if and only if `lam` satisfies `zeroProfitPricing`. -/
+theorem market_maker_pricing {v u y : Ω → ℝ} {p₀ β lam : ℝ} {V σ : ℝ≥0}
+    (hvm : Measurable v) (hum : Measurable u)
+    (hv : HasLaw v (gaussianReal p₀ V) P)
+    (hu : HasLaw u (gaussianReal 0 (σ ^ 2)) P)
+    (hind : IndepFun v u P) (hσ : 0 < σ)
+    (hy : y = fun ω ↦ β * (v ω - p₀) + u ω) :
+    P[v | info y] =ᵐ[P] (fun ω ↦ p₀ + lam * y ω) ↔
+      zeroProfitPricing V σ β lam := by
+  -- Moments of the value, the noise, and the order flow
+  have hvg : HasGaussianLaw v P := hv.hasGaussianLaw
+  have hug : HasGaussianLaw u P := hu.hasGaussianLaw
+  have hEv : P[v] = p₀ := by rw [hv.integral_eq, integral_id_gaussianReal]
+  have hEu : P[u] = 0 := by rw [hu.integral_eq, integral_id_gaussianReal]
+  have hVv : Var[v; P] = V := by rw [hv.variance_eq, variance_id_gaussianReal]
+  have hVu : Var[u; P] = σ ^ 2 := by
+    rw [hu.variance_eq, variance_id_gaussianReal, NNReal.coe_pow]
+  obtain ⟨hcov, hvar⟩ := orderflow_moments hvg.memLp_two hug.memLp_two hind p₀ β
+  rw [← hy, hVv] at hcov
+  rw [← hy, hVv, hVu] at hvar
+  have hEy : P[y] = 0 := by
+    have hd : Integrable (fun ω ↦ β * (v ω - p₀)) P :=
+      (hvg.integrable.sub (integrable_const p₀)).const_mul β
+    rw [hy, integral_add hd hug.integrable, integral_const_mul,
+      integral_sub hvg.integrable (integrable_const p₀), hEv, hEu]
+    simp
+  have hpos : Var[y; P] ≠ 0 := by rw [hvar]; positivity
+  -- The value and the order flow are jointly Gaussian
+  have hym : Measurable y := by rw [hy]; fun_prop
+  have hG : HasGaussianLaw (fun ω ↦ (v ω, y ω)) P := by
+    let L : ℝ × ℝ →L[ℝ] ℝ × ℝ := (ContinuousLinearMap.fst ℝ ℝ ℝ).prod
+      (β • ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ)
+    have := ((hind.hasGaussianLaw hvg hug).map L).isGaussian_map
+    have h : (fun ω ↦ (v ω, y ω))
+        = (fun x ↦ x + ((0 : ℝ), -β * p₀)) ∘ L ∘ fun ω ↦ (v ω, u ω) := by
+      funext ω
+      simp [L, hy]
+      ring
+    constructor
+    rw [h, ← Measure.map_map (by fun_prop) (by fun_prop)]
+    infer_instance
+  -- Gaussian conditioning gives E[v | y] = p₀ + k y, with k = Cov(v, y) / Var(y)
+  have hE := gaussian_conditioning hvm hym hG hpos
+  rw [hcov, hvar, hEv, hEy] at hE
+  unfold zeroProfitPricing
+  constructor
+  · intro h
+    by_contra hne
+    have hy0 : y =ᵐ[P] 0 := by
+      filter_upwards [h, hE] with ω h1 h2
+      have h3 : (lam - β * V / (β ^ 2 * V + σ ^ 2)) * y ω = 0 := by linarith
+      exact (mul_eq_zero.mp h3).resolve_left (sub_ne_zero.mpr hne)
+    exact hpos (by rw [variance_congr hy0, variance_zero])
+  · intro h
+    rw [h]
+    simpa using hE
+
+/-! ## Step 3: the fixed point -/
+
+/-- **The fixed point.** The insider's condition and the market maker's condition hold together
+if and only if `β = σ / √V` and `lam = √V / (2σ)`. -/
+theorem kyle_equilibrium {V σ β lam : ℝ} (hV : 0 < V) (hσ : 0 < σ) :
+    ((0 < lam ∧ β = 1 / (2 * lam)) ∧ zeroProfitPricing V σ β lam) ↔
+      (β = σ / √V ∧ lam = √V / (2 * σ)) := by
+  -- Preliminaries
+  unfold zeroProfitPricing
+  have hsV : 0 < √V := Real.sqrt_pos.mpr hV
+  have hsq : √V ^ 2 = V := Real.sq_sqrt hV.le
+  constructor
+  -- (⇒) The conditions imply Kyle's values
+  · rintro ⟨⟨hlam, hb⟩, hl⟩
+    have hβ : 0 < β := by rw [hb]; positivity
+    have hl' : lam = 1 / (2 * β) := by
+      rw [hb]; field_simp
+    rw [hl'] at hl
+    field_simp at hl
+    -- hl now says β² V + σ² = 2 β² V, which gives (β √V)² = σ²
+    have hb2 : (β * √V) ^ 2 = σ ^ 2 := by nlinarith [hsq]
+    have hbs : β * √V = σ := by
+      have h1 : 0 < β * √V := mul_pos hβ hsV
+      nlinarith [sq_nonneg (β * √V - σ), sq_nonneg (β * √V + σ)]
+    have hβ' : β = σ / √V := by field_simp; linarith
+    refine ⟨hβ', ?_⟩
+    rw [hl', hβ']
+    field_simp
+  -- (⇐) Kyle's values satisfy the conditions
+  · rintro ⟨hb, hl⟩
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · rw [hl]; positivity
+    · rw [hb, hl]; field_simp
+    · rw [hl, hb]
+      field_simp
+      rw [hsq]
+      ring
+
+/-- **Corollary: half the private information is revealed.** With Kyle's values, the formula for
+the posterior variance, `V - lam β V`, equals `V / 2`. -/
+theorem posterior_variance {V σ : ℝ} (hV : 0 < V) (hσ : 0 < σ) :
+    let β := σ / √V
+    let lam := √V / (2 * σ)
+    V - lam * β * V = V / 2 := by
+  intro β lam
+  have hsV : 0 < √V := Real.sqrt_pos.mpr hV
+  simp only [β, lam]
+  field_simp
+  ring
+
+/-- **Corollary: the insider's expected profit** `E[(d - lam β d) β d] = β (1 - lam β) V`
+equals `σ √V / 2`. -/
+theorem insider_expected_profit {V σ : ℝ} (hV : 0 < V) (hσ : 0 < σ) :
+    let β := σ / √V
+    let lam := √V / (2 * σ)
+    β * (1 - lam * β) * V = σ * √V / 2 := by
+  intro β lam
+  have hsV : 0 < √V := Real.sqrt_pos.mpr hV
+  have hsq : √V ^ 2 = V := Real.sq_sqrt hV.le
+  simp only [β, lam]
+  field_simp
+  nlinarith [hsq]
+
+/-! ## Putting everything together -/
+
+/-- **The Kyle (1985) equilibrium, end to end.** When `v ~ N(p₀, V)` and `u ~ N(0, σ²)` are
+independent, the strategy `x = β (v - p₀)` and the price `p₀ + lam * y` form an equilibrium if and
+only if `β = σ / √V` and `lam = √V / (2σ)`. -/
+theorem kyle {v u y : Ω → ℝ} {p₀ β lam : ℝ} {V σ : ℝ≥0}
+    (hvm : Measurable v) (hum : Measurable u)
+    (hv : HasLaw v (gaussianReal p₀ V) P)
+    (hu : HasLaw u (gaussianReal 0 (σ ^ 2)) P)
+    (hind : IndepFun v u P) (hV : 0 < V) (hσ : 0 < σ)
+    (hy : y = fun ω ↦ β * (v ω - p₀) + u ω) :
+    (InsiderOptimal β lam ∧ P[v | info y] =ᵐ[P] fun ω ↦ p₀ + lam * y ω) ↔
+      (β = σ / √V ∧ lam = √V / (2 * σ)) := by
+  rw [insider_condition, market_maker_pricing hvm hum hv hu hind hσ hy]
+  exact kyle_equilibrium hV hσ
+
+end Kyle
