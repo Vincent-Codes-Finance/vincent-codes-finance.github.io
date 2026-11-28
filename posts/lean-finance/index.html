@@ -1432,7 +1432,7 @@ E[v \mid y] = p_0 + ky, \qquad k = \frac{\text{Cov}(v, y)}{\text{Var}(y)} = \fra
 <li><strong>Econometric asymptotics.</strong> The central limit theorem is there (in dimension 1), but the machinery econometricians use on top of it (delta method, M-estimation, GMM, HAC estimators) is not.</li>
 <li><strong>Numerics.</strong> Lean is not built for numerical work. It can certify a bound on a number, but if your result comes from a numerical solver, Lean will not check it for you without a verified solver or a certificate it can check.</li>
 </ul>
-<p>There is some movement on the finance side. Isabelle has had a formalization of <a href="https://www.isa-afp.org/entries/DiscretePricing.html">discrete-time option pricing</a> since 2018, and, in 2026, an independent researcher posted Lean formalizations of the <a href="https://arxiv.org/abs/2606.28990">fundamental theorem of asset pricing in finite markets</a>, <a href="https://arxiv.org/abs/2606.15089">Itô’s formula</a>, and a large finance library that includes Black-Scholes replication <span class="citation" data-cites="coelho2026formallyverifiedlibrarymathematical">(<a href="#ref-coelho2026formallyverifiedlibrarymathematical" role="doc-biblioref">Coelho 2026</a>)</span>. These are interesting, but they live outside Mathlib, so building on them means trusting definitions that are not widely accepted yet. And remember: Lean guarantees the proofs, not the definitions.</p>
+<p>There is some movement on the finance side. Isabelle has had a formalization of <a href="https://www.isa-afp.org/entries/DiscretePricing.html">discrete-time option pricing</a> since 2018, and, in 2026, an independent researcher posted Lean formalizations of the <a href="https://arxiv.org/abs/2606.28990">fundamental theorem of asset pricing in finite markets</a>, <a href="https://arxiv.org/abs/2606.15089">Itô’s formula</a>, and a <a href="https://github.com/formal-applied-math/formal-mathfin">large finance library</a> that includes Black-Scholes replication <span class="citation" data-cites="coelho2026formallyverifiedlibrarymathematical">(<a href="#ref-coelho2026formallyverifiedlibrarymathematical" role="doc-biblioref">Coelho 2026</a>)</span>. These are interesting, but they live outside Mathlib, so building on them means trusting definitions that are not widely accepted yet. And remember: Lean guarantees the proofs, not the definitions.</p>
 <p>Beyond missing primitives, there are a few more general limitations to keep in mind:</p>
 <ul>
 <li><strong>The statement problem.</strong> As discussed above, Lean checks the proof, not the statement. A hypothesis that assumes away the hard part is harmless when you know it is there, but an AI that quietly adds one will produce a “verified” result that does not mean what you think it means, as my first version shows. Reading the statements and the hypotheses is still your job.</li>
@@ -1456,6 +1456,7 @@ E[v \mid y] = p_0 + ky, \qquad k = \frac{\text{Cov}(v, y)}{\text{Var}(y)} = \fra
 <li><a href="kyle-lean/Kyle.lean">The Kyle (1985) Lean files</a> from this post, also available as a <a href="kyle-lean.zip">zip file</a></li>
 <li><a href="https://github.com/fintech-research/ai-lab-investment/tree/main/lean">The Lean package for my AGI investment paper</a></li>
 <li><a href="https://github.com/RemyDegenne/brownian-motion">Brownian motion and stochastic calculus in Lean</a> (Degenne et al.)</li>
+<li><a href="https://github.com/formal-applied-math/formal-mathfin">formal-mathfin</a>, a Lean 4 library of mathematical finance built on Mathlib and the Brownian motion project (Coelho et al.)</li>
 <li><a href="https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erd%C5%91s-problems">Terence Tao’s list of AI contributions to Erdős problems</a></li>
 </ul>
 </section>
@@ -1471,6 +1472,12 @@ Degenne, Rémy, David Ledvinka, Etienne Marion, and Peter Pfaffelhuber. 2025. <e
 <div id="ref-kyle1985continuous" class="csl-entry" role="listitem">
 Kyle, Albert S. 1985. <span>“Continuous Auctions and Insider Trading.”</span> <em>Econometrica: Journal of the Econometric Society</em> 53 (6): 1315–35. <a href="https://doi.org/10.2307/1913210">https://doi.org/10.2307/1913210</a>.
 </div>
+</div>
+<div class="changelog">
+<p><strong>Changelog</strong></p>
+<ul>
+<li><strong>2026-11-28.</strong> Added a link to the <a href="https://github.com/formal-applied-math/formal-mathfin">formal-mathfin</a> repository, the code for the Coelho (2026) finance library, in the text and in the resources.</li>
+</ul>
 </div>
 
 
